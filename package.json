@@ -1,0 +1,54 @@
+{
+  "name": "electron-desktop",
+  "version": "1.2.0",
+  "description": "",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "copy-config": "node -e \"require('fs').copyFileSync('../API_CONFIG.js','./API_CONFIG.js')\"",
+    "build:frontend": "npm --prefix frontend run build",
+    "pack:dir": "electron-builder --win dir --x64 --ia32",
+    "pack:installers": "electron-builder --win nsis portable --x64 --prepackaged \"release/win-unpacked\" && electron-builder --win nsis portable --ia32 --prepackaged \"release/win-ia32-unpacked\"",
+    "dist": "npm run copy-config && npm run build:frontend && npm run pack:dir && node stamp-icon.cjs && npm run pack:installers",
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "devDependencies": {
+    "electron": "22.3.27",
+    "electron-builder": "^24.13.3"
+  },
+  "build": {
+    "appId": "com.balaji.typingexam",
+    "productName": "Typing Exam",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "main.js",
+      "API_CONFIG.js",
+      "krutidev-010.ttf",
+      "frontend/dist/**/*"
+    ],
+    "win": {
+      "target": [
+        "nsis",
+        "portable"
+      ],
+      "icon": "build/icon.ico",
+      "signAndEditExecutable": false
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "artifactName": "${productName} Setup ${version} ${arch}.${ext}"
+    },
+    "portable": {
+      "artifactName": "${productName} ${version} ${arch}.${ext}"
+    }
+  }
+}

@@ -1,0 +1,6 @@
+node_modules
+release
+frontend/dist
+frontend/dist.zip
+frontend/desktop_apps
+*.log
