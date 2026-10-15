@@ -130,6 +130,8 @@ function createWindow() {
       // safe, self-contained way to let those API calls through without depending on
       // a backend redeploy.
       webSecurity: false,
+      // Built-in PDF viewer for the magazine preview (PDF Magazines pages).
+      plugins: true,
     },
   });
 
