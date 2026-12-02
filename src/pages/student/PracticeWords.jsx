@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { ArrowLeftIcon, CheckCircle2Icon, KeyboardIcon, TargetIcon, RotateCcwIcon, SkipForwardIcon } from 'lucide-react';
 import { Panel } from '../../ui/Pill';
@@ -19,6 +19,7 @@ export default function PracticeWords() {
   const [reps, setReps] = useState(() => words.map(() => 0));
   const [input, setInput] = useState('');
   const [status, setStatus] = useState('idle'); // idle | correct | wrong
+  const busy = useRef(false); // true while the correct / wrong feedback shows
 
   if (words.length === 0) {
     return (
@@ -49,19 +50,39 @@ export default function PracticeWords() {
     if (next !== -1) goToWord(next);
   };
 
-  const handleSubmit = (e) => {
-    e.preventDefault();
-    if (!input.trim()) return;
-    if (input.trim() === currentWord) {
+  // Checked automatically once as many characters as the word has are typed
+  // (Enter still checks early). Correct → next attempt / next word; wrong →
+  // shown briefly, then the box clears for another try.
+  const check = (value) => {
+    if (busy.current || !value.trim()) return;
+    busy.current = true;
+    if (value.trim() === currentWord) {
       const updated = reps.map((r, i) => (i === wordIndex ? Math.min(r + 1, REPS_TARGET) : r));
       setReps(updated);
-      setInput('');
       setStatus('correct');
-      if (updated[wordIndex] >= REPS_TARGET) setTimeout(() => nextWord(updated), 350);
-      else setTimeout(() => setStatus('idle'), 350);
+      setTimeout(() => {
+        busy.current = false;
+        if (updated[wordIndex] >= REPS_TARGET) nextWord(updated);
+        else { setInput(''); setStatus('idle'); }
+      }, 350);
     } else {
       setStatus('wrong');
+      setTimeout(() => { busy.current = false; setInput(''); }, 900);
     }
+  };
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    check(input);
+  };
+
+  const handleChange = (e) => {
+    if (busy.current) return;
+    const value = e.target.value;
+    setInput(value);
+    if (status === 'wrong') setStatus('idle');
+    // Hindi IME: wait until the character is composed.
+    if (!e.nativeEvent?.isComposing && [...value].length >= [...currentWord].length) check(value);
   };
 
   const doneCount = reps.filter((r) => r >= REPS_TARGET).length;
@@ -149,22 +170,22 @@ export default function PracticeWords() {
                 <input
                   type="text"
                   value={input}
-                  onChange={(e) => { setInput(e.target.value); if (status === 'wrong') setStatus('idle'); }}
+                  onChange={handleChange}
+                  onCompositionEnd={(e) => { if (!busy.current && [...e.currentTarget.value].length >= [...currentWord].length) check(e.currentTarget.value); }}
                   autoFocus
                   spellCheck={false}
                   autoCorrect="off"
                   autoCapitalize="off"
-                  placeholder="Type the word above and press Enter"
+                  placeholder="Type the word above"
                   aria-label="Type the word above"
                   style={fontStyle}
                   className={`w-full rounded-lg border-2 px-4 py-3 text-center text-[16px] outline-none transition-colors duration-150 ${
                     status === 'wrong' ? 'border-danger bg-rose-50' : status === 'correct' ? 'border-success bg-emerald-50' : 'border-slate-300 focus:border-primary'}`} />
                 <p className="mt-2 h-4 text-[12px] font-medium" aria-live="polite">
-                  {status === 'wrong' && <span className="text-danger">Not quite — check capitals and punctuation, then try again.</span>}
+                  {status === 'wrong' && <span className="text-danger">Not quite — check capitals and punctuation, then type it again.</span>}
                   {status === 'correct' && <span className="text-success">Correct!</span>}
                 </p>
                 <div className="mt-3 flex justify-center gap-2.5">
-                  <button type="submit" className="rounded-md bg-primary px-5 py-2 text-[12.5px] font-semibold text-white hover:bg-primary-700">Check</button>
                   <button
                     type="button"
                     onClick={() => nextWord()}

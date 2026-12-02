@@ -1,6 +1,6 @@
-// Renders "Screen 7 — Institute Layout" from an admin-designed layout. Used by
+// Renders an admin-designed exam screen layout ("Screen 7"). Used by
 // TestEngine (live test, fed the engine's own state and handlers) and by the
-// Screen Layout admin page (live preview with sample text).
+// Screen Layout admin page / exam form (previews with sample text).
 import { ClockIcon, EyeIcon, EyeOffIcon, MaximizeIcon, MinimizeIcon, PauseIcon, PlayIcon, SendIcon, UserCircle2Icon } from 'lucide-react';
 import { playKeyClick } from './screenLayout';
 
@@ -128,38 +128,48 @@ export default function InstituteScreen({
             {layout.header.instruction && layout.subTitle && <p className="text-[12.5px] text-slate-600">{layout.subTitle}</p>}
           </div> : null}
         {hindiBanner}
-        <div className={`grid gap-4 ${showCandidate ? (preview ? 'grid-cols-[minmax(0,1fr)_130px]' : 'lg:grid-cols-[1fr_220px]') : ''}`}>
-          <div className="min-w-0 space-y-3">
-            {showText &&
-              <div className="overflow-y-auto border p-4 leading-relaxed" style={{ height: `${layout.heights.passage}pt`, background: c.passageBg, borderColor: c.border, fontSize: fontSize ? `${fontSize}px` : undefined }}>
-                {passage}
-              </div>
-            }
-            <div className="relative">
-              <textarea
-                {...textareaProps}
-                onKeyDown={onKeyDown}
-                aria-label="Type here"
-                className="block w-full resize-none border p-4 leading-relaxed text-navy-800 outline-none"
-                style={{ ...(textareaProps.style || {}), height: `${layout.heights.typing}pt`, background: c.typingBg, borderColor: c.border }} />
-              {paused &&
-                <div className="absolute inset-0 grid place-items-center bg-navy-900/70 text-center text-white">
-                  <span><PauseIcon className="mx-auto mb-1 h-7 w-7" aria-hidden="true" /> <b>Test Paused</b><br /><span className="text-[12px] opacity-80">Click Resume to continue</span></span>
-                </div>
-              }
-            </div>
-          </div>
-          {showCandidate &&
-            <aside className="h-fit border bg-white p-4 text-center" style={{ borderColor: c.border }}>
+        {(() => {
+          const pos = layout.candidatePosition || 'Right';
+          const side = pos === 'Left' || pos === 'Right';
+          const candidateBox = showCandidate && (
+            <aside aria-label="Candidate details" className={`border bg-white p-4 ${side ? 'h-fit text-center' : 'flex flex-wrap items-center gap-4'}`} style={{ borderColor: c.border }}>
               {layout.candidate.photo &&
-                <span className="mx-auto mb-2 grid h-16 w-16 place-items-center rounded-full bg-slate-100 text-slate-400"><UserCircle2Icon className="h-9 w-9" aria-hidden="true" /></span>}
-              <dl className="space-y-1 text-left text-[12px]">
+                <span className={`grid h-16 w-16 shrink-0 place-items-center rounded-full bg-slate-100 text-slate-400 ${side ? 'mx-auto mb-2' : ''}`}><UserCircle2Icon className="h-9 w-9" aria-hidden="true" /></span>}
+              <dl className={`text-left text-[12px] ${side ? 'space-y-1' : 'flex flex-wrap gap-x-6 gap-y-1'}`}>
                 {layout.candidate.name && candidate.name && <div><dt className="inline font-semibold text-navy-800">Name: </dt><dd className="inline text-slate-600">{candidate.name}</dd></div>}
                 {layout.candidate.rollNo && candidate.rollNo && <div><dt className="inline font-semibold text-navy-800">Roll No: </dt><dd className="inline break-all text-slate-600">{candidate.rollNo}</dd></div>}
               </dl>
             </aside>
-          }
-        </div>
+          );
+          const work = (
+            <div className="min-w-0 space-y-3">
+              {showText &&
+                <div className="overflow-y-auto border p-4 leading-relaxed" style={{ height: `${layout.heights.passage}pt`, background: c.passageBg, borderColor: c.border, fontSize: fontSize ? `${fontSize}px` : undefined }}>
+                  {passage}
+                </div>
+              }
+              <div className="relative">
+                <textarea
+                  {...textareaProps}
+                  onKeyDown={onKeyDown}
+                  aria-label="Type here"
+                  className="block w-full resize-none border p-4 leading-relaxed text-navy-800 outline-none"
+                  style={{ ...(textareaProps.style || {}), height: `${layout.heights.typing}pt`, background: c.typingBg, borderColor: c.border }} />
+                {paused &&
+                  <div className="absolute inset-0 grid place-items-center bg-navy-900/70 text-center text-white">
+                    <span><PauseIcon className="mx-auto mb-1 h-7 w-7" aria-hidden="true" /> <b>Test Paused</b><br /><span className="text-[12px] opacity-80">Click Resume to continue</span></span>
+                  </div>
+                }
+              </div>
+            </div>
+          );
+          if (!showCandidate) return work;
+          if (!side) return <div className="space-y-3">{pos === 'Top' && candidateBox}{work}{pos === 'Bottom' && candidateBox}</div>;
+          const cols = preview
+            ? (pos === 'Left' ? 'grid-cols-[130px_minmax(0,1fr)]' : 'grid-cols-[minmax(0,1fr)_130px]')
+            : (pos === 'Left' ? 'lg:grid-cols-[220px_1fr]' : 'lg:grid-cols-[1fr_220px]');
+          return <div className={`grid gap-4 ${cols}`}>{pos === 'Left' && candidateBox}{work}{pos === 'Right' && candidateBox}</div>;
+        })()}
       </main>
 
       <div className="border-t" style={{ borderColor: c.border }}>

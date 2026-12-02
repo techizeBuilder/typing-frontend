@@ -1,15 +1,24 @@
 import { examService } from '../../services/api';
 import { mistakePenalties, mistakeWeights } from '../../utils/scoring';
 import { RESULT_COMPONENTS } from '../../utils/examPattern';
+import { findLayout, isLayoutScreen, layoutIdOf, screenTypeFor } from '../screenLayout/screenLayout';
 
 // Shared helpers for the admin Exam pages (list, add/edit exam, result patterns).
 // Save/delete rules are the ones the old single-page Exams screen used.
 
 export const EXAM_REGIONS = ['Delhi', 'UP', 'MP', 'Rajasthan', 'Haryana', 'Bihar', 'Other State'];
 export const FONT_GROUPS = ['English Typing', 'Hindi Mangal', 'Hindi Kruti Dev', 'Hindi Remington (GAIL)', 'Steno English', 'Steno Hindi'];
+// Built-in exam screens. Admin-designed layouts (Screen Layout page) are added
+// after these as "Screen 7:<id>" — see screenOptions().
 export const SCREENS = [
   ['Screen 1', 'Screen 1 (CRPF)'], ['Screen 2', 'Screen 2 (Green)'], ['Screen 3', 'Screen 3 (SSC - No Sidebar)'], ['Screen 4', 'Screen 4 (Line-by-Line)'],
-  ['Screen 5', 'Screen 5 (TCS)'], ['Screen 6', 'Screen 6 (DSSSB)'], ['Screen 7', 'Screen 7 (Institute Layout)'],
+  ['Screen 5', 'Screen 5 (TCS)'], ['Screen 6', 'Screen 6 (DSSSB)'],
+];
+// Screen Layout dropdown: built-in screens + active custom layouts (+ the current one even if inactive).
+export const screenOptions = (layouts = [], current = '') => [
+  ...SCREENS,
+  ...layouts.filter((l) => l.active || screenTypeFor(l.id) === current || (current === 'Screen 7' && l.id === 'default'))
+    .map((l) => [screenTypeFor(l.id), `${l.name} (Custom Layout)${l.active ? '' : ' — inactive'}`]),
 ];
 export const BACKSPACE = [['Full Backspace', 'Full'], ['Current Word Backspace', 'Current Word'], ['Two Words Backspace', 'Two Words'], ['No Backspace', 'Disabled']];
 export const HIGHLIGHT_COLORS = ['yellow', 'blue', 'green', 'red', 'orange', 'pink', 'black'];
@@ -62,7 +71,13 @@ export const examLanguages = (exam) => {
   if (g.some((x) => x.includes('Hindi'))) langs.push('Hindi');
   return langs.join(', ') || '—';
 };
-export const screenLabel = (s) => (SCREENS.find(([v]) => v === s)?.[1] || s || '—');
+export const screenLabel = (s, layouts = []) => {
+  if (isLayoutScreen(s)) {
+    const l = findLayout(layouts, layoutIdOf(s));
+    return l ? `${l.name} (Custom Layout)` : 'Screen 7 (Institute Layout)';
+  }
+  return SCREENS.find(([v]) => v === s)?.[1] || s || '—';
+};
 
 // Create/update an exam (multipart: logo + fields), then the rules PDF. Returns the saved id.
 export async function saveExam(examData, currentExam, { logo, rulesPdf, removeRulesPdf }) {

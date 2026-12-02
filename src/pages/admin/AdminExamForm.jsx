@@ -9,8 +9,10 @@ import { resolveAssetUrl } from '../../features/exams/examData';
 import { RESULT_COMPONENTS } from '../../utils/examPattern';
 import { mistakeWeights, penaltyLabel } from '../../utils/scoring';
 import { useFontGroupSettings } from '../../features/fontGroups/fontGroups';
+import { isLayoutScreen, useScreenLayouts } from '../../features/screenLayout/screenLayout';
+import { ScreenPicker } from '../../features/screenLayout/ScreenPreview';
 import {
-  LANGUAGES, offeredLanguages, allComponents, BACKSPACE, EXAM_REGIONS, FONT_GROUPS, FONT_SIZES, HIGHLIGHT_COLORS, SCREENS, TEST_TIMES, defaultExamData, examToForm, msgOf, saveExam, screenLabel,
+  LANGUAGES, offeredLanguages, allComponents, BACKSPACE, EXAM_REGIONS, FONT_GROUPS, FONT_SIZES, HIGHLIGHT_COLORS, TEST_TIMES, screenOptions, defaultExamData, examToForm, msgOf, saveExam, screenLabel,
 } from '../../features/exams/adminExamData';
 
 const inputCls = 'w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-[12.5px] text-navy-800 outline-none transition-colors duration-150 focus:border-primary';
@@ -50,12 +52,19 @@ function YesNo({ label, value, onChange, name }) {
 }
 
 const MAX_RULES_BYTES = 2 * 1024 * 1024;
+// Font names shown after the Exam Type is chosen.
+const FONT_LABELS = {
+  'English Typing': 'English', 'Hindi Mangal': 'Hindi Mangal', 'Hindi Kruti Dev': 'Hindi Kruti Dev', 'Hindi Remington (GAIL)': 'Remington (GAIL)',
+  'Steno English': 'English', 'Steno Hindi': 'Hindi',
+};
 
 export default function AdminExamForm() {
   const { id } = useParams();
   const editing = !!id;
   const navigate = useNavigate();
   const { isActive: isFontGroupActive } = useFontGroupSettings();
+  const { layouts: screenLayouts } = useScreenLayouts();
+  const [examType, setExamType] = useState(null); // 'typing' | 'steno'; null = follow the saved font groups
   const [examData, setExamData] = useState(defaultExamData);
   const [currentExam, setCurrentExam] = useState(null);
   const [patterns, setPatterns] = useState([]);
@@ -98,7 +107,18 @@ export default function AdminExamForm() {
   // Inactive font groups (Font Groups page) can't be newly assigned; ones the exam
   // already uses stay visible so they can be removed.
   const offeredFontGroups = FONT_GROUPS.filter((fg) => isFontGroupActive(fg) || (examData.font_groups || []).includes(fg));
-  const allGroups = offeredFontGroups.length > 0 && offeredFontGroups.every((g) => (examData.font_groups || []).includes(g));
+  // Exam Type first (Typing / Steno), then the fonts of that type.
+  const isStenoGroup = (g) => g.startsWith('Steno');
+  const selectedGroups = examData.font_groups || [];
+  const mixedGroups = selectedGroups.some(isStenoGroup) && selectedGroups.some((g) => !isStenoGroup(g));
+  const typeShown = examType || (selectedGroups.length && selectedGroups.every(isStenoGroup) ? 'steno' : 'typing');
+  const typeGroups = (t) => offeredFontGroups.filter((g) => (t === 'steno') === isStenoGroup(g));
+  const shownGroups = examType || !mixedGroups ? typeGroups(typeShown) : offeredFontGroups;
+  const allGroups = shownGroups.length > 0 && shownGroups.every((g) => selectedGroups.includes(g));
+  const chooseType = (t) => {
+    setExamType(t);
+    setExamData((d) => ({ ...d, font_groups: (d.font_groups || []).filter((g) => (t === 'steno') === isStenoGroup(g)) }));
+  };
   const toggleGroup = (fg) => setExamData((d) => {
     const s = new Set(d.font_groups || []);
     if (s.has(fg)) s.delete(fg); else s.add(fg);
@@ -166,7 +186,7 @@ export default function AdminExamForm() {
   const perLang = (f) => LANGUAGES.filter(([k]) => offered[k]).map(([k, l]) => `${l[0]}: ${f(examData.language_rules[k])}`).join(' · ') || '—';
   const summary = [
     ['Exam Name', examData.name || '—'], ['Exam Title', examData.display_title || '—'], ['Test Time', `${examData.test_time_minutes} min`],
-    ['Screen Layout', screenLabel(examData.screen_type)], ['Result Rule', pattern?.name || '—'], ['Backspace Option', BACKSPACE.find(([v]) => v === examData.backspace_control)?.[1] || '—'],
+    ['Screen Layout', screenLabel(examData.screen_type, screenLayouts)], ['Result Rule', pattern?.name || '—'], ['Backspace Option', BACKSPACE.find(([v]) => v === examData.backspace_control)?.[1] || '—'],
     ['Highlight Word', yn(examData.highlight_word)], ['Highlighting Color', examData.highlight_color], ['Auto Scroll', yn(examData.auto_scroll)], ['Highlight Error', yn(examData.highlight_error)],
     ['Font Size (User)', `${examData.font_size_user_screen}px`], ['Font Size (Exam)', `${examData.font_size_test_screen}px`],
     ['Test Type', examData.test_paper_screen === 'Paper' ? 'On Paper' : 'On Screen'], ['Test Re-type', yn(examData.test_re_type)],
@@ -200,9 +220,18 @@ export default function AdminExamForm() {
                 <Field label="Test Time" required>
                   <select value={examData.test_time_minutes} onChange={set('test_time_minutes', (v) => parseInt(v, 10))} className={inputCls}>{TEST_TIMES.map((t) => <option key={t} value={t}>{t} mins</option>)}</select>
                 </Field>
-                <Field label="Screen Layout" required>
-                  <select value={examData.screen_type} onChange={set('screen_type')} className={inputCls}>{SCREENS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
-                </Field>
+                <div>
+                  <span className={labelCls}>Screen Layout<span className="text-danger"> *</span></span>
+                  <ScreenPicker
+                    value={examData.screen_type}
+                    onChange={setVal('screen_type')}
+                    options={(() => {
+                      const opts = screenOptions(screenLayouts, examData.screen_type);
+                      const known = opts.some(([v]) => v === examData.screen_type);
+                      return [...(known || !examData.screen_type ? [] : [[examData.screen_type, screenLabel(examData.screen_type, screenLayouts)]]), ...opts];
+                    })()} />
+                  <span className="mt-1 block text-[11px] text-slate-500">{isLayoutScreen(examData.screen_type) ? 'Custom layout from the Screen Layout page.' : 'Your own layouts from the Screen Layout page are listed after Screen 6.'} Click the eye icon to preview a screen full size.</span>
+                </div>
                 <Field label="Region" hint="Used by the region filter on the student Typing Exam page.">
                   <select value={examData.region || ''} onChange={set('region')} className={inputCls}><option value="">Not set (All India)</option>{EXAM_REGIONS.map((r) => <option key={r} value={r}>{r}</option>)}</select>
                 </Field>
@@ -343,20 +372,38 @@ export default function AdminExamForm() {
           </Card>
 
           <Card icon={TypeIcon} title="Font Groups">
-            <span className={labelCls}>Font Groups <span className="text-danger">*</span> <span className="font-normal text-slate-500">— which languages / fonts this exam is offered in</span></span>
-            <div className="mb-3.5 flex flex-wrap gap-2">
+            <fieldset className="mb-3">
+              <legend className={labelCls}>Exam Type <span className="text-danger">*</span> <span className="font-normal text-slate-500">— choose Typing or Steno first, then its fonts</span></legend>
+              <div className="inline-flex overflow-hidden rounded-md border border-slate-300">
+                {[['typing', 'Typing'], ['steno', 'Steno']].map(([t, label]) => {
+                  const on = (examType || (!mixedGroups && typeShown)) === t;
+                  return (
+                    <label key={t} className={`flex cursor-pointer items-center gap-1.5 px-4 py-1.5 text-[12.5px] font-semibold transition-colors duration-150 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-primary/40 ${on ? 'bg-primary text-white' : 'bg-white text-slate-600 hover:bg-slate-50'}`}>
+                      <input type="radio" name="examType" checked={on} onChange={() => chooseType(t)} className="sr-only" /> {label}
+                    </label>
+                  );
+                })}
+              </div>
+            </fieldset>
+            {mixedGroups && !examType &&
+              <p className="mb-3 rounded-md bg-amber-50 px-3 py-2 text-[12px] text-amber-800">This exam has both typing and steno fonts (older setup). Choosing an Exam Type keeps only that type&apos;s fonts.</p>}
+            <span className={labelCls}>Fonts <span className="text-danger">*</span> <span className="font-normal text-slate-500">— only fonts switched on in Font Groups are listed</span></span>
+            <div className="mb-2 flex flex-wrap gap-2">
               <label className={`flex cursor-pointer items-center gap-1.5 rounded-md border px-3 py-1.5 text-[12px] font-semibold ${allGroups ? 'border-primary bg-primary-50 text-primary-700' : 'border-slate-300 text-slate-600'}`}>
-                <input type="checkbox" checked={allGroups} onChange={() => setExamData((d) => ({ ...d, font_groups: allGroups ? [] : [...offeredFontGroups] }))} className="h-3.5 w-3.5 accent-primary" /> Select All
+                <input type="checkbox" checked={allGroups} onChange={() => setExamData((d) => ({ ...d, font_groups: allGroups ? (d.font_groups || []).filter((g) => !shownGroups.includes(g)) : [...new Set([...(d.font_groups || []), ...shownGroups])] }))} className="h-3.5 w-3.5 accent-primary" /> Select All
               </label>
-              {offeredFontGroups.map((fg) => {
-                const on = (examData.font_groups || []).includes(fg);
+              {shownGroups.map((fg) => {
+                const on = selectedGroups.includes(fg);
                 return (
-                  <label key={fg} className={`flex cursor-pointer items-center gap-1.5 rounded-md border px-3 py-1.5 text-[12px] font-medium ${on ? 'border-primary bg-primary-50 text-primary-700' : 'border-slate-300 text-slate-600'}`}>
-                    <input type="checkbox" checked={on} onChange={() => toggleGroup(fg)} className="h-3.5 w-3.5 accent-primary" /> {fg}
+                  <label key={fg} title={fg} className={`flex cursor-pointer items-center gap-1.5 rounded-md border px-3 py-1.5 text-[12px] font-medium ${on ? 'border-primary bg-primary-50 text-primary-700' : 'border-slate-300 text-slate-600'}`}>
+                    <input type="checkbox" checked={on} onChange={() => toggleGroup(fg)} className="h-3.5 w-3.5 accent-primary" /> {FONT_LABELS[fg] || fg}{mixedGroups && !examType ? ` (${isStenoGroup(fg) ? 'Steno' : 'Typing'})` : ''}
                   </label>
                 );
               })}
+              {shownGroups.length === 0 && <span className="py-1.5 text-[12px] text-slate-500">No {typeShown} fonts are active. Switch one on in Font Groups.</span>}
             </div>
+            {typeShown === 'steno' && (examType || !mixedGroups) &&
+              <p className="text-[11px] text-slate-500">Hindi steno font (Mangal / Kruti Dev / Remington GAIL) is set on each dictation.</p>}
           </Card>
 
           <Card icon={ClipboardListIcon} title="Information for Students">

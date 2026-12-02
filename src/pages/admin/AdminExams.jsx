@@ -12,6 +12,7 @@ import { resolveAssetUrl } from '../../features/exams/examData';
 import {
   EXAM_REGIONS, deleteExamWithConfirm, examKind, examLanguages, getExamFontGroups, msgOf, screenLabel, setExamActive,
 } from '../../features/exams/adminExamData';
+import { useScreenLayouts } from '../../features/screenLayout/screenLayout';
 import './Admin.css';
 
 const selectCls = 'w-full rounded-md border border-slate-300 bg-white px-2.5 py-2 text-[12px] text-slate-700 outline-none focus:border-primary';
@@ -34,6 +35,7 @@ function ActionCard({ n, icon: Icon, color, title, text, to, cta, onClick }) {
 
 const AdminExams = () => {
   const location = useLocation();
+  const { layouts: screenLayouts } = useScreenLayouts();
   const [exams, setExams] = useState([]);
   const [chapters, setChapters] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -164,7 +166,7 @@ const AdminExams = () => {
                         <td className="px-3 py-2.5 text-slate-600" title={getExamFontGroups(e).join(', ')}>{examLanguages(e)}</td>
                         <td className="px-3 py-2.5 text-slate-700"><b>{t.total}</b><span className="block text-[10.5px] text-slate-500">({t.live} Live, {t.total - t.live} Preload)</span></td>
                         <td className="px-3 py-2.5 text-slate-600">{e.result_pattern?.name || <span className="font-medium text-danger">Missing</span>}</td>
-                        <td className="px-3 py-2.5"><span className="rounded bg-primary-50 px-2 py-[2px] text-[10.5px] text-primary-700">{screenLabel(e.screen_type)}</span></td>
+                        <td className="px-3 py-2.5"><span className="rounded bg-primary-50 px-2 py-[2px] text-[10.5px] text-primary-700">{screenLabel(e.screen_type, screenLayouts)}</span></td>
                         <td className="whitespace-nowrap px-3 py-2.5 text-slate-600">{e.test_time_minutes} Min</td>
                         <td className="px-3 py-2.5"><span className={`rounded px-2 py-[2px] text-[10.5px] font-medium ${e.is_active === false ? 'bg-rose-50 text-rose-700' : 'bg-emerald-50 text-emerald-700'}`}>{e.is_active === false ? 'Inactive' : 'Active'}</span></td>
                         <td className="px-3 py-2.5">

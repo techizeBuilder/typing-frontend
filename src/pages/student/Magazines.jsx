@@ -24,6 +24,18 @@ const COLLECTIONS = {
     text: 'K.C. Magazines are highly useful for shorthand practice. View or download them and improve your speed and accuracy.',
     tips: ['Practise regularly for better speed and accuracy.', 'Use these magazines for daily dictation practice.', 'Keep a notebook for difficult words.'],
   },
+  legal: {
+    title: 'Legal Magazines (PDF)',
+    crumb: 'Legal Magazines',
+    text: 'Legal dictation magazines for court and judiciary steno exams. View or download them for practice.',
+    tips: ['Learn the common legal terms and their outlines.', 'Practise judgment-style passages at exam speed.', 'Revise difficult legal words every week.'],
+  },
+  typing: {
+    title: 'Typing PDFs',
+    crumb: 'Typing PDFs',
+    text: 'Typing passages and live test PDFs from your institute. View or download them for practice.',
+    tips: ['Practise daily for steady speed.', 'Focus on accuracy first, then speed.', 'Check the live test PDF on the day of the test.'],
+  },
   progressive: {
     title: 'Progressive Magazines (PDF)',
     crumb: 'Progressive Magazines',
@@ -160,9 +172,10 @@ export default function Magazines({ collection }) {
                             <span className="min-w-0">
                               <span className="flex items-center gap-1.5 font-semibold text-navy-800">
                                 {m.title}
+                                {m.validity === 'live' && <span className="rounded bg-rose-50 px-1.5 py-[1px] text-[9.5px] font-bold text-danger" title={`Available on ${m.valid_on} only`}>LIVE</span>}
                                 {m.is_premium && <span className="inline-flex items-center gap-0.5 rounded bg-amber-50 px-1.5 py-[1px] text-[9.5px] font-bold text-[#B45309]"><CrownIcon className="h-2.5 w-2.5" aria-hidden="true" /> PREMIUM</span>}
                               </span>
-                              {m.subtitle && <span className="block text-[10.5px] text-slate-500">{m.subtitle}</span>}
+                              {(m.subtitle || m.language) && <span className="block text-[10.5px] text-slate-500">{[m.subtitle, m.language === 'hindi' ? `Hindi${m.hindi_font ? ` (${m.hindi_font})` : ''}` : m.language === 'english' ? 'English' : ''].filter(Boolean).join(' · ')}</span>}
                             </span>
                           </div>
                         </td>

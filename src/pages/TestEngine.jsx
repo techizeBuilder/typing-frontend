@@ -22,7 +22,9 @@ const TestEngine = () => {
   const exam = useMemo(() => examForMode(rawExam, mode), [rawExam, mode]);
   const isStrictMode = !!exam;
   const pattern = exam?.result_pattern || location.state?.resultPattern || null;
-  const screenType = exam?.screen_type?.replace(' ', '-') || 'Screen-1';
+  // "Screen 7:<id>" = an admin-designed layout (id after the colon).
+  const [screenBase, screenLayoutId] = String(exam?.screen_type || '').split(':');
+  const screenType = screenBase.replace(' ', '-') || 'Screen-1';
 
   // TCS Screen 5: cycling interface state (1, 2, or 3)
   const [tcsInterface, setTcsInterface] = useState(1);
@@ -821,6 +823,8 @@ const TestEngine = () => {
     overrideStrokes  = null,
     overrideInput    = null,
   ) {
+    // Admin screen preview (sample passage): Submit only closes the preview; nothing is graded or saved.
+    if (location.state?.previewOnly) return navigate('/dashboard');
     if (!isStarted && userInput.trim().length === 0) {
       const confirmSubmit = window.confirm("You haven't started typing. Do you want to exit the test without submitting, or stay on this page?\n\nClick OK to Exit to Dashboard, Cancel to stay.");
       if (confirmSubmit) {
@@ -1958,6 +1962,7 @@ const TestEngine = () => {
   if (screenType === 'Screen-7') {
     return (
       <LiveInstituteScreen
+        layoutId={screenLayoutId || 'default'}
         examName={exam?.name}
         candidate={{ name: localStorage.getItem('name') || localStorage.getItem('username') || '', rollNo: localStorage.getItem('username') || '' }}
         timeText={formatTime(timeLeft)}

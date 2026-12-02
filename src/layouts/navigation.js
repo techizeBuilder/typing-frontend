@@ -13,7 +13,12 @@ export const studentNav = [
   { label: 'Hindi Steno Exam', icon: 'penLine', to: '/hindi-steno', matchMode: 'Steno Hindi', color: '#F472B6', fontGroups: ['Steno Hindi'] },
   { label: 'My Dictations', icon: 'heart', to: '/my-dictations', color: '#FB7185' },
   { label: 'PDF File', icon: 'file', to: '/pdf/kc-magazines', match: ['/pdf'], color: '#F87171',
-    children: [{ label: 'KC Magazines', to: '/pdf/kc-magazines' }, { label: 'Progressive Magazines', to: '/pdf/progressive-magazines' }] },
+    children: [
+      { label: 'Steno · KC Magazines', to: '/pdf/kc-magazines' },
+      { label: 'Steno · Progressive Magazines', to: '/pdf/progressive-magazines' },
+      { label: 'Steno · Legal Magazines', to: '/pdf/legal-magazines' },
+      { label: 'Typing PDFs', to: '/pdf/typing' },
+    ] },
   { label: 'Live Test (Typing)', icon: 'play', to: '/live-test/typing', badge: 'live', color: '#FB7185', fontGroups: ['English Typing', 'Hindi Mangal', 'Hindi Kruti Dev', 'Hindi Remington (GAIL)'] },
   { label: 'Live Test (Steno)', icon: 'play', to: '/live-test/steno', badge: 'live', color: '#FBBF24', fontGroups: ['Steno English', 'Steno Hindi'] },
   { label: 'Test Analysis (Results)', icon: 'barChart', to: '/my-tests', match: ['/results'], color: '#60A5FA' },

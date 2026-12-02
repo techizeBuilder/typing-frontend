@@ -93,6 +93,8 @@ function App() {
               <Route path="/my-dictations" element={<MyDictations />} />
               <Route path="/pdf/kc-magazines" element={<Magazines key="kc" collection="kc" />} />
               <Route path="/pdf/progressive-magazines" element={<Magazines key="progressive" collection="progressive" />} />
+              <Route path="/pdf/legal-magazines" element={<Magazines key="legal" collection="legal" />} />
+              <Route path="/pdf/typing" element={<Magazines key="typing" collection="typing" />} />
               <Route path="/plan-pricing" element={<PlanPricing />} />
               <Route path="/refer-earn" element={<ReferEarn />} />
               <Route path="/typing-games" element={<TypingGames />} />
