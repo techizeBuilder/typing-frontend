@@ -9,13 +9,14 @@ import { resolveAssetUrl } from '../exams/examData';
 const SAMPLE = 'India is a land of diversity. It is a country where people of different religions, cultures and traditions live together in unity. Our country has made great progress in every field. Education, science, technology, agriculture and industry have developed rapidly.';
 
 // Sample exam screen with working Show/Hide text, A-/A+, pause and full-screen-free buttons.
-export function SampleScreen({ layout, branding = {}, preview = true, examName = 'SSC CGL Typing Test' }) {
+export function SampleScreen({ layout, branding = {}, preview = true, examName = 'SSC CGL Typing Test', onResize = null }) {
   const [showText, setShowText] = useState(true);
   const [fontSize, setFontSize] = useState(18);
   const [paused, setPaused] = useState(false);
   return (
     <InstituteScreen
       preview={preview}
+      onResize={onResize}
       layout={layout}
       branding={branding}
       logoSrc={branding.logoUrl ? resolveAssetUrl(branding.logoUrl) : null}

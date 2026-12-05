@@ -8,15 +8,50 @@
 import { useEffect, useSyncExternalStore } from 'react';
 import { settingService } from '../../services/api';
 
+// Bar slots (the strip under the header and the strip at the bottom). Old layouts
+// stored timerPosition / buttonPosition with these values; they are still written
+// for older app versions.
 export const LAYOUT_POSITIONS = ['Left Top', 'Center Top', 'Right Top', 'Left Bottom', 'Center Bottom', 'Right Bottom'];
-// Where the candidate details box sits around the passage / typing box.
+// Where the candidate details box sat in older layouts.
 export const CANDIDATE_POSITIONS = ['Right', 'Left', 'Top', 'Bottom'];
+
+// Every place a component can go. Side slots are for the candidate details only.
+export const HEADER_SLOTS = ['Header Left', 'Header Center', 'Header Right'];
+export const BODY_SLOTS = ['Above Passage', 'Below Typing Box'];
+export const SIDE_SLOTS = ['Left of Passage', 'Right of Passage'];
+export const SLOTS = [...HEADER_SLOTS, ...LAYOUT_POSITIONS.slice(0, 3), ...BODY_SLOTS, ...LAYOUT_POSITIONS.slice(3)];
+export const SLOT_LABELS = {
+  'Header Left': 'Header – Left', 'Header Center': 'Header – Centre', 'Header Right': 'Header – Right',
+  'Left Top': 'Top Bar – Left', 'Center Top': 'Top Bar – Centre', 'Right Top': 'Top Bar – Right',
+  'Above Passage': 'Above Passage', 'Below Typing Box': 'Below Typing Box',
+  'Left Bottom': 'Bottom Bar – Left', 'Center Bottom': 'Bottom Bar – Centre', 'Right Bottom': 'Bottom Bar – Right',
+  'Left of Passage': 'Left of Passage (side column)', 'Right of Passage': 'Right of Passage (side column)',
+};
+// Each screen component: key, label, where its Show switch lives ([group, key]).
+export const COMPONENTS = [
+  ['logo', 'Logo', ['header', 'logo']],
+  ['title', 'Top Header Title', ['header', 'title']],
+  ['examName', 'Exam Name', ['header', 'examName']],
+  ['mainTitle', 'Main Title', ['header', 'mainTitle']],
+  ['instruction', 'Instruction (sub title)', ['header', 'instruction']],
+  ['candidate', 'Candidate Details', null],
+  ['timer', 'Timer', null],
+  ['fontSize', 'Font Size Buttons (A- / A+)', ['buttons', 'fontSize']],
+  ['hideText', 'Show / Hide Text Button', ['header', 'showHideText']],
+  ['fullScreen', 'Full Screen Button', ['buttons', 'fullScreen']],
+  ['pause', 'Pause / Resume Button', ['buttons', 'pause']],
+  ['submit', 'Submit Button', ['buttons', 'submit']],
+];
+export const COMPONENT_KEYS = COMPONENTS.map(([k]) => k);
+export const BUTTON_KEYS = ['fontSize', 'hideText', 'fullScreen', 'pause', 'submit'];
+export const slotsFor = (key) => (key === 'candidate' ? [...SLOTS, ...SIDE_SLOTS] : SLOTS);
+export const WORK_ARRANGEMENTS = ['Stacked', 'Side by side'];
 
 export const DEFAULT_LAYOUT = {
   topHeaderTitle: '',
   mainTitle: '',
   subTitle: 'Complete the passage as accurately and as fast as you can.',
-  header: { examName: true, mainTitle: true, instruction: true, logo: true, showHideText: true },
+  header: { title: true, examName: true, mainTitle: true, instruction: true, logo: true, showHideText: true },
   buttons: { fontSize: true, fullScreen: true, pause: true, submit: true },
   candidate: { photo: true, name: true, rollNo: true },
   timerPosition: 'Right Top',
@@ -24,8 +59,16 @@ export const DEFAULT_LAYOUT = {
   buttonStyle: 'Modern',
   keyboardSound: 'Off',
   candidatePosition: 'Right',
+  placement: {
+    logo: 'Header Left', title: 'Header Left', examName: 'Header Left', mainTitle: 'Above Passage', instruction: 'Above Passage',
+    candidate: 'Right of Passage', timer: 'Right Top',
+    fontSize: 'Center Bottom', hideText: 'Center Bottom', fullScreen: 'Center Bottom', pause: 'Center Bottom', submit: 'Center Bottom',
+  },
+  order: [...COMPONENT_KEYS],
+  workArrangement: 'Stacked',
   heightUnit: 'pt',
   heights: { header: 52, passage: 150, typing: 120 },
+  widths: { passage: 100, typing: 100, candidate: 220 },
   colors: {
     headerBg: '#0A2E6B',
     headerText: '#FFFFFF',
@@ -41,9 +84,12 @@ export const DEFAULT_LAYOUT = {
   },
 };
 
-// Panel heights in points.
-export const HEIGHT_LIMITS = { header: [10, 250], passage: [10, 250], typing: [10, 250] };
+// Panel heights in points; box widths in % of the work area (candidate column in px).
+export const HEIGHT_LIMITS = { header: [10, 600], passage: [10, 600], typing: [10, 600] };
+export const WIDTH_LIMITS = { passage: [20, 100], typing: [20, 100], candidate: [100, 400] };
 const HEX = /^#[0-9a-f]{6}$/i;
+const CANDIDATE_TO_SLOT = { Right: 'Right of Passage', Left: 'Left of Passage', Top: 'Above Passage', Bottom: 'Below Typing Box' };
+const SLOT_TO_CANDIDATE = Object.fromEntries(Object.entries(CANDIDATE_TO_SLOT).map(([a, b]) => [b, a]));
 
 // Saved JSON → full layout. Anything missing or invalid falls back to the default.
 export function mergeLayout(raw) {
@@ -55,11 +101,24 @@ export function mergeLayout(raw) {
   // Layouts saved before heights were in points hold pixels: convert once (1px = 0.75pt).
   if (saved.heights && saved.heightUnit !== 'pt') {
     saved = { ...saved, heights: Object.fromEntries(Object.entries(saved.heights).map(([k, v]) =>
-      [k, Number.isInteger(v) && v <= 400 ? Math.max(10, Math.min(250, Math.round(v * 0.75))) : v])) };
+      [k, Number.isInteger(v) && v <= 800 ? Math.max(10, Math.min(600, Math.round(v * 0.75))) : v])) };
   }
   const d = DEFAULT_LAYOUT;
   const pick = (v, ok, fallback) => (ok(v) ? v : fallback);
   const group = (name) => Object.fromEntries(Object.keys(d[name]).map((k) => [k, pick(saved[name]?.[k], (v) => typeof v === 'boolean', d[name][k])]));
+  const timerPosition = pick(saved.timerPosition, (v) => LAYOUT_POSITIONS.includes(v), d.timerPosition);
+  const buttonPosition = pick(saved.buttonPosition, (v) => LAYOUT_POSITIONS.includes(v), d.buttonPosition);
+  const candidatePosition = pick(saved.candidatePosition, (v) => CANDIDATE_POSITIONS.includes(v), d.candidatePosition);
+  // Layouts saved before per-component placement: timer / buttons / candidate follow the old settings.
+  const fallbackPlacement = {
+    ...d.placement, timer: timerPosition, candidate: CANDIDATE_TO_SLOT[candidatePosition],
+    ...Object.fromEntries(BUTTON_KEYS.map((k) => [k, buttonPosition])),
+  };
+  const placement = Object.fromEntries(COMPONENT_KEYS.map((k) =>
+    [k, pick(saved.placement?.[k], (v) => slotsFor(k).includes(v), fallbackPlacement[k])]));
+  const savedOrder = Array.isArray(saved.order) ? saved.order.filter((k, i, a) => COMPONENT_KEYS.includes(k) && a.indexOf(k) === i) : [];
+  const order = [...savedOrder, ...COMPONENT_KEYS.filter((k) => !savedOrder.includes(k))];
+  const num = (v, [min, max], fallback) => pick(v, (n) => Number.isInteger(n) && n >= min && n <= max, fallback);
   return {
     topHeaderTitle: pick(saved.topHeaderTitle, (v) => typeof v === 'string', d.topHeaderTitle),
     mainTitle: pick(saved.mainTitle, (v) => typeof v === 'string', d.mainTitle),
@@ -67,15 +126,32 @@ export function mergeLayout(raw) {
     header: group('header'),
     buttons: group('buttons'),
     candidate: group('candidate'),
-    timerPosition: pick(saved.timerPosition, (v) => LAYOUT_POSITIONS.includes(v), d.timerPosition),
-    buttonPosition: pick(saved.buttonPosition, (v) => LAYOUT_POSITIONS.includes(v), d.buttonPosition),
+    timerPosition,
+    buttonPosition,
     buttonStyle: pick(saved.buttonStyle, (v) => ['Modern', 'Classic'].includes(v), d.buttonStyle),
     keyboardSound: pick(saved.keyboardSound, (v) => ['Off', 'Click 1', 'Click 2'].includes(v), d.keyboardSound),
-    candidatePosition: pick(saved.candidatePosition, (v) => CANDIDATE_POSITIONS.includes(v), d.candidatePosition),
+    candidatePosition,
+    placement,
+    order,
+    workArrangement: pick(saved.workArrangement, (v) => WORK_ARRANGEMENTS.includes(v), d.workArrangement),
     heightUnit: 'pt',
-    heights: Object.fromEntries(Object.entries(HEIGHT_LIMITS).map(([k, [min, max]]) =>
-      [k, pick(saved.heights?.[k], (v) => Number.isInteger(v) && v >= min && v <= max, d.heights[k])])),
+    heights: Object.fromEntries(Object.entries(HEIGHT_LIMITS).map(([k, lim]) => [k, num(saved.heights?.[k], lim, d.heights[k])])),
+    widths: Object.fromEntries(Object.entries(WIDTH_LIMITS).map(([k, lim]) => [k, num(saved.widths?.[k], lim, d.widths[k])])),
     colors: Object.fromEntries(Object.keys(d.colors).map((k) => [k, pick(saved.colors?.[k], (v) => HEX.test(String(v)), d.colors[k])])),
+  };
+}
+
+// Before saving: keep the older single-position fields roughly in step with the
+// new placement, so app versions without per-component placement still look close.
+export function withLegacyFields(layout) {
+  const p = layout.placement || {};
+  const bar = (v, fallback) => (LAYOUT_POSITIONS.includes(v) ? v : fallback);
+  const firstButton = BUTTON_KEYS.map((k) => p[k]).find((v) => LAYOUT_POSITIONS.includes(v));
+  return {
+    ...layout,
+    timerPosition: bar(p.timer, layout.timerPosition),
+    buttonPosition: firstButton || layout.buttonPosition,
+    candidatePosition: SLOT_TO_CANDIDATE[p.candidate] || layout.candidatePosition,
   };
 }
 
@@ -110,7 +186,7 @@ export const newLayoutId = () => `l${Date.now().toString(36)}${Math.random().toS
 
 // Entries → the JSON the backend stores.
 export const serializeLayouts = (layouts) => JSON.stringify(layouts.map(({ id, name, description, active, created_at, updated_at, layout }) =>
-  ({ id, name, description, active, created_at, updated_at, layout })));
+  ({ id, name, description, active, created_at, updated_at, layout: withLegacyFields(layout) })));
 
 // ─── Loader (cached so the desktop app can open these screens offline) ───────
 const CACHE_KEY = 'screen-layouts-v2';

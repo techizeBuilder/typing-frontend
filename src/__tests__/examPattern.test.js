@@ -105,9 +105,9 @@ it('steno folders and the next dictation number', () => {
   expect(stenoFolders(list, 'Steno Hindi')).toEqual([]);
 });
 
-it('panel heights: 10-250pt, older pixel layouts converted once', () => {
-  expect(mergeLayout({ heightUnit: 'pt', heights: { header: 10, passage: 250, typing: 251 } }).heights).toEqual({ header: 10, passage: 250, typing: 120 });
+it('panel heights: 10-600pt, older pixel layouts converted once', () => {
+  expect(mergeLayout({ heightUnit: 'pt', heights: { header: 10, passage: 600, typing: 601 } }).heights).toEqual({ header: 10, passage: 600, typing: 120 });
   const old = mergeLayout({ heights: { header: 80, passage: 400, typing: 100 } });
-  expect(old.heights).toEqual({ header: 60, passage: 250, typing: 75 });
+  expect(old.heights).toEqual({ header: 60, passage: 300, typing: 75 });
   expect(mergeLayout(old).heights).toEqual(old.heights);
 });

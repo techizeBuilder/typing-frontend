@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
-import { findLayout, isLayoutScreen, layoutIdOf, mergeLayout, parseLayouts, screenTypeFor } from '../features/screenLayout/screenLayout';
+import { findLayout, isLayoutScreen, layoutIdOf, mergeLayout, parseLayouts, screenTypeFor, serializeLayouts, withLegacyFields } from '../features/screenLayout/screenLayout';
 import { screenLabel, screenOptions } from '../features/exams/adminExamData';
 
 describe('several screen layouts', () => {
@@ -44,5 +44,46 @@ describe('several screen layouts', () => {
     expect(screenLabel('Screen 7:dark', list)).toBe('Dark (Custom Layout)');
     expect(screenLabel('Screen 7', list)).toBe('Default Layout (Custom Layout)');
     expect(screenLabel('Screen 5', list)).toBe('Screen 5 (TCS)');
+  });
+});
+
+describe('per-component placement', () => {
+  it('old layouts keep their look: timer, all buttons and candidate follow the old positions', () => {
+    const l = mergeLayout({ timerPosition: 'Left Bottom', buttonPosition: 'Right Top', candidatePosition: 'Top' });
+    expect(l.placement.timer).toBe('Left Bottom');
+    for (const k of ['fontSize', 'hideText', 'fullScreen', 'pause', 'submit']) expect(l.placement[k]).toBe('Right Top');
+    expect(l.placement.candidate).toBe('Above Passage');
+    expect(l.placement.logo).toBe('Header Left');
+    expect(l.widths).toEqual({ passage: 100, typing: 100, candidate: 220 });
+    expect(l.workArrangement).toBe('Stacked');
+  });
+
+  it('each component keeps its own slot; bad values fall back', () => {
+    const l = mergeLayout({ placement: { submit: 'Header Right', pause: 'Left Bottom', candidate: 'Header Center', timer: 'Left of Passage' }, order: ['submit', 'nope', 'logo'] });
+    expect(l.placement.submit).toBe('Header Right');
+    expect(l.placement.pause).toBe('Left Bottom');
+    expect(l.placement.candidate).toBe('Header Center');
+    expect(l.placement.timer).toBe('Right Top'); // side column is for candidate details only
+    expect(l.order.slice(0, 2)).toEqual(['submit', 'logo']);
+    expect(l.order).toHaveLength(12);
+  });
+
+  it('box sizes are kept within limits', () => {
+    const l = mergeLayout({ heightUnit: 'pt', heights: { passage: 500, typing: 700 }, widths: { passage: 55, typing: 5 } });
+    expect(l.heights.passage).toBe(500);
+    expect(l.heights.typing).toBe(120);
+    expect(l.widths.passage).toBe(55);
+    expect(l.widths.typing).toBe(100);
+  });
+
+  it('saving also writes the older single-position fields', () => {
+    const l = mergeLayout({ placement: { timer: 'Header Right', candidate: 'Left of Passage', fontSize: 'Header Left', pause: 'Center Top' } });
+    const legacy = withLegacyFields(l);
+    expect(legacy.timerPosition).toBe('Right Top'); // header slot: older apps keep the previous value
+    expect(legacy.candidatePosition).toBe('Left');
+    expect(legacy.buttonPosition).toBe('Center Bottom'); // first button that is in a bar (hideText)
+    const saved = JSON.parse(serializeLayouts([{ id: 'x', name: 'X', description: '', active: true, layout: l }]));
+    expect(saved[0].layout.candidatePosition).toBe('Left');
+    expect(saved[0].layout.placement.timer).toBe('Header Right');
   });
 });

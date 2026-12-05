@@ -1,15 +1,15 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  CheckCircle2Icon, EyeIcon, InfoIcon, LayoutListIcon, MonitorIcon, PencilIcon, PlusIcon, RotateCcwIcon, SaveIcon, Trash2Icon, Volume2Icon, XIcon,
+  ArrowDownIcon, ArrowUpIcon, EyeIcon, InfoIcon, LayoutListIcon, MonitorIcon, PencilIcon, PlusIcon, RotateCcwIcon, SaveIcon, Trash2Icon, Volume2Icon, XIcon,
 } from 'lucide-react';
 import { examService, settingService } from '../../services/api';
 import { PageHeading } from '../../ui/PageHeading';
 import { LoadingState } from '../../features/exams/ExamUI';
 import { getExamFontGroups, screenLabel, setExamScreen } from '../../features/exams/adminExamData';
 import {
-  CANDIDATE_POSITIONS, DEFAULT_LAYOUT, DEFAULT_LAYOUT_ID, HEIGHT_LIMITS, LAYOUT_POSITIONS, layoutIdOf, mergeLayout, newLayoutId, parseLayouts,
-  playKeyClick, screenTypeFor, serializeLayouts, setLayoutSettings,
+  BUTTON_KEYS, COMPONENTS, DEFAULT_LAYOUT, DEFAULT_LAYOUT_ID, HEADER_SLOTS, HEIGHT_LIMITS, LAYOUT_POSITIONS, SIDE_SLOTS, SLOT_LABELS, WIDTH_LIMITS,
+  WORK_ARRANGEMENTS, layoutIdOf, mergeLayout, newLayoutId, parseLayouts, playKeyClick, screenTypeFor, serializeLayouts, setLayoutSettings,
 } from '../../features/screenLayout/screenLayout';
 import { FullScreenPreview, LayoutThumb, SampleScreen } from '../../features/screenLayout/LayoutPreview';
 
@@ -18,15 +18,18 @@ const labelCls = 'mb-1.5 block text-[11.5px] font-semibold text-navy-800';
 const inputCls = 'w-full rounded-md border border-slate-300 px-3 py-2 text-[12px] outline-none focus:border-primary';
 const PAGE_SIZE = 10;
 
-const HEADER_OPTIONS = [['examName', 'Exam Name'], ['mainTitle', 'Exam Title'], ['instruction', 'Instruction (sub title)'], ['logo', 'Logo'], ['showHideText', 'Show / Hide Text Option']];
-const BUTTON_OPTIONS = [['fontSize', 'Font Size Buttons (A- / A+)'], ['fullScreen', 'Full Screen'], ['pause', 'Pause / Resume'], ['submit', 'Submit Button']];
 const CANDIDATE_OPTIONS = [['photo', 'Candidate Photo'], ['name', 'Name'], ['rollNo', 'Roll No.']];
 const COLOR_LABELS = [
   ['headerBg', 'Header BG'], ['headerText', 'Header Text'], ['bodyBg', 'Body BG'], ['passageBg', 'Passage BG'],
   ['typingBg', 'Typing BG'], ['buttonBg', 'Button BG'], ['buttonText', 'Button Text'], ['border', 'Border Color'],
   ['submitBg', 'Submit Button'], ['fontBtnBg', 'A- / A+ Button BG'], ['fontBtnText', 'A- / A+ Button Text'],
 ];
-const CANDIDATE_POSITION_LABELS = { Right: 'Right of passage', Left: 'Left of passage', Top: 'Above passage', Bottom: 'Below typing box' };
+const SLOT_GROUPS = [
+  ['Header', HEADER_SLOTS],
+  ['Top Bar (under header)', LAYOUT_POSITIONS.slice(0, 3)],
+  ['Screen Body', ['Above Passage', 'Below Typing Box']],
+  ['Bottom Bar', LAYOUT_POSITIONS.slice(3)],
+];
 
 const errorMessage = (err, fallback) => {
   const msg = err?.response?.data?.message || err?.message || fallback;
@@ -55,60 +58,101 @@ function Checks({ options, values, onChange }) {
   );
 }
 
-function PositionPicker({ value, onChange, label }) {
+function SlotSelect({ value, onChange, label, withSide = false, placeholder }) {
   return (
-    <div>
-      <p className={labelCls}>{label}</p>
-      <ul className="grid grid-cols-3 gap-2" role="radiogroup" aria-label={label}>
-        {LAYOUT_POSITIONS.map((p) => {
-          const active = p === value;
-          return (
-            <li key={p}>
-              <button type="button" role="radio" aria-checked={active} onClick={() => onChange(p)} title={p}
-                className={`relative w-full rounded-md border p-1.5 transition-colors duration-150 ${active ? 'border-primary bg-primary-50' : 'border-slate-200 hover:border-primary'}`}>
-                <span className="block h-9 rounded-sm border border-slate-200 bg-white p-1">
-                  <span className={`block h-2 w-7 rounded-sm bg-primary/60 ${p.includes('Bottom') ? 'mt-[18px]' : ''} ${p.startsWith('Center') ? 'mx-auto' : p.startsWith('Right') ? 'ml-auto' : ''}`} />
-                </span>
-                <span className="mt-1 block text-[10px] text-slate-600">{p}</span>
-                {active && <CheckCircle2Icon className="absolute -right-1.5 -top-1.5 h-4 w-4 fill-primary text-white" aria-hidden="true" />}
-              </button>
-            </li>
-          );
-        })}
-      </ul>
-    </div>
+    <select aria-label={label} value={value} onChange={(e) => onChange(e.target.value)} className={`${inputCls} py-1.5`}>
+      {placeholder && <option value="">{placeholder}</option>}
+      {SLOT_GROUPS.map(([group, slots]) => (
+        <optgroup key={group} label={group}>{slots.map((s) => <option key={s} value={s}>{SLOT_LABELS[s]}</option>)}</optgroup>
+      ))}
+      {withSide && <optgroup label="Beside Passage">{SIDE_SLOTS.map((s) => <option key={s} value={s}>{SLOT_LABELS[s]}</option>)}</optgroup>}
+    </select>
   );
 }
 
-// Candidate details box: right / left of the passage, or above / below it.
-function CandidatePositionPicker({ value, onChange }) {
+// One row per screen component: show / hide, where it goes, and its order among
+// components placed in the same spot.
+function ComponentsTable({ layout, set }) {
+  const isShown = (key, toggle) => {
+    if (key === 'timer') return true;
+    if (key === 'candidate') return layout.candidate.photo || layout.candidate.name || layout.candidate.rollNo;
+    return layout[toggle[0]][toggle[1]];
+  };
+  const setShown = (key, toggle, on) => {
+    if (key === 'candidate') set({ candidate: { photo: on, name: on, rollNo: on } });
+    else set({ [toggle[0]]: { ...layout[toggle[0]], [toggle[1]]: on } });
+  };
+  const place = (key, slot) => set({ placement: { ...layout.placement, [key]: slot } });
+  // Swap with the neighbouring component in the same spot.
+  const move = (key, dir) => {
+    const slot = layout.placement[key];
+    const same = layout.order.filter((k) => layout.placement[k] === slot);
+    const i = same.indexOf(key);
+    const other = same[i + dir];
+    if (!other) return;
+    const order = [...layout.order];
+    const a = order.indexOf(key);
+    const b = order.indexOf(other);
+    [order[a], order[b]] = [order[b], order[a]];
+    set({ order });
+  };
+  const rows = [...COMPONENTS].sort((x, y) => layout.order.indexOf(x[0]) - layout.order.indexOf(y[0]));
+  const moveAllButtons = (slot) => slot && set({ placement: { ...layout.placement, ...Object.fromEntries(BUTTON_KEYS.map((k) => [k, slot])) } });
   return (
-    <div>
-      <p className={labelCls}>Candidate Details Position</p>
-      <ul className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Candidate Details Position">
-        {CANDIDATE_POSITIONS.map((p) => {
-          const active = p === value;
-          const box = <span className="block h-full rounded-[2px] bg-primary/60" />;
-          const text = <span className="block h-full flex-1 rounded-[2px] bg-slate-200" />;
-          return (
-            <li key={p}>
-              <button type="button" role="radio" aria-checked={active} onClick={() => onChange(p)}
-                className={`relative w-full rounded-md border p-1.5 transition-colors duration-150 ${active ? 'border-primary bg-primary-50' : 'border-slate-200 hover:border-primary'}`}>
-                <span className={`flex h-9 gap-1 rounded-sm border border-slate-200 bg-white p-1 ${p === 'Top' || p === 'Bottom' ? 'flex-col' : ''}`}>
-                  {p === 'Left' && <span className="w-3">{box}</span>}
-                  {p === 'Top' && <span className="h-1.5">{box}</span>}
-                  {text}
-                  {p === 'Right' && <span className="w-3">{box}</span>}
-                  {p === 'Bottom' && <span className="h-1.5">{box}</span>}
-                </span>
-                <span className="mt-1 block text-[10px] text-slate-600">{CANDIDATE_POSITION_LABELS[p]}</span>
-                {active && <CheckCircle2Icon className="absolute -right-1.5 -top-1.5 h-4 w-4 fill-primary text-white" aria-hidden="true" />}
-              </button>
-            </li>
-          );
-        })}
-      </ul>
-    </div>
+    <section className={card}>
+      <h3 className="text-[12.5px] font-bold text-navy-800">Screen Components</h3>
+      <p className="mb-3 text-[11.5px] text-slate-500">Choose where each item appears. Items in the same place show in this order; use the arrows to move one before or after the others there.</p>
+      <div className="overflow-x-auto">
+        <table className="w-full min-w-[460px] text-[12px]">
+          <thead className="text-left text-[11px] font-semibold text-slate-500">
+            <tr><th scope="col" className="pb-1.5 pr-2">Show</th><th scope="col" className="pb-1.5 pr-2">Component</th><th scope="col" className="pb-1.5 pr-2">Position</th><th scope="col" className="pb-1.5">Order</th></tr>
+          </thead>
+          <tbody className="divide-y divide-slate-100">
+            {rows.map(([key, label, toggle]) => {
+              const shown = isShown(key, toggle);
+              const same = layout.order.filter((k) => layout.placement[k] === layout.placement[key]);
+              const idx = same.indexOf(key);
+              return (
+                <tr key={key} className={shown ? '' : 'opacity-55'}>
+                  <td className="py-1.5 pr-2">
+                    <input type="checkbox" checked={shown} disabled={key === 'timer'} aria-label={`Show ${label}`} title={key === 'timer' ? 'The timer is always shown' : undefined}
+                      onChange={(e) => setShown(key, toggle, e.target.checked)} className="h-3.5 w-3.5 accent-primary" />
+                  </td>
+                  <td className="py-1.5 pr-2 font-medium text-navy-800">{label}</td>
+                  <td className="py-1.5 pr-2"><SlotSelect label={`${label} position`} value={layout.placement[key]} withSide={key === 'candidate'} onChange={(slot) => place(key, slot)} /></td>
+                  <td className="whitespace-nowrap py-1.5">
+                    <button type="button" aria-label={`Move ${label} earlier`} disabled={idx <= 0} onClick={() => move(key, -1)} className="rounded p-1 text-slate-500 hover:bg-slate-100 disabled:opacity-30"><ArrowUpIcon className="h-3.5 w-3.5" aria-hidden="true" /></button>
+                    <button type="button" aria-label={`Move ${label} later`} disabled={idx >= same.length - 1} onClick={() => move(key, 1)} className="rounded p-1 text-slate-500 hover:bg-slate-100 disabled:opacity-30"><ArrowDownIcon className="h-3.5 w-3.5" aria-hidden="true" /></button>
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+      <div className="mt-3 flex items-center gap-2 border-t border-slate-100 pt-3">
+        <span className="shrink-0 text-[11.5px] font-semibold text-navy-800">Move all buttons to</span>
+        <SlotSelect label="Move all buttons to" value="" placeholder="Choose a place…" onChange={moveAllButtons} />
+      </div>
+    </section>
+  );
+}
+
+// Slider + number box for one size.
+function SizeInput({ label, value, limits, unit, onChange }) {
+  const [min, max] = limits;
+  return (
+    <label className="mb-3 block">
+      <span className={labelCls}>{label}</span>
+      <span className="flex items-center gap-2">
+        <input type="range" min={min} max={max} value={value} aria-label={label} onChange={(e) => onChange(Number(e.target.value))} className="flex-1 accent-primary" />
+        <input type="number" min={min} max={max} key={value} defaultValue={value} aria-label={`${label} in ${unit}`}
+          onBlur={(e) => { const n = Math.round(Number(e.target.value)); const v = Number.isFinite(n) && e.target.value !== '' ? Math.max(min, Math.min(max, n)) : value; e.target.value = v; if (v !== value) onChange(v); }}
+          onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }}
+          className="w-[64px] rounded-md border border-slate-300 px-2 py-1 text-right text-[12px] font-semibold text-navy-800" />
+        <span className="w-5 text-[12px] text-slate-500">{unit}</span>
+      </span>
+    </label>
   );
 }
 
@@ -227,23 +271,43 @@ function LayoutEditor({ initial, isNew, branding, exams, layouts, onReloadExams,
 
       {!isNew && <LayoutExams entry={entry} exams={exams} onChanged={onReloadExams} layouts={layouts} />}
 
-      <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.6fr)]">
-        <div className="space-y-4">
+      <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)]">
+        <div className="min-w-0 space-y-4">
+          <ComponentsTable layout={layout} set={set} />
+
           <section className={card}>
-            <h3 className="mb-2.5 text-[12.5px] font-bold text-navy-800">Header Content</h3>
-            <Checks options={HEADER_OPTIONS} values={layout.header} onChange={(header) => set({ header })} />
-          </section>
-          <section className={card}>
-            <PositionPicker label="Timer Position" value={layout.timerPosition} onChange={(timerPosition) => set({ timerPosition })} />
-          </section>
-          <section className={card}>
-            <p className={labelCls}>Buttons (Show / Hide)</p>
-            <Checks options={BUTTON_OPTIONS} values={layout.buttons} onChange={(buttons) => set({ buttons })} />
-            <div className="mt-3">
-              <PositionPicker label="Button Position (Alignment)" value={layout.buttonPosition} onChange={(buttonPosition) => set({ buttonPosition })} />
+            <h3 className="mb-1 text-[12.5px] font-bold text-navy-800">Box Sizes</h3>
+            <p className="mb-3 text-[11px] text-slate-500">Or drag the blue handles in the Live Preview: the corner of the passage / typing box, the bar under the header.</p>
+            <fieldset className="mb-3">
+              <legend className={labelCls}>Passage &amp; Typing Box</legend>
+              <div className="flex gap-4">
+                {WORK_ARRANGEMENTS.map((v) => (
+                  <label key={v} className="flex items-center gap-1.5 text-[12px] text-slate-700">
+                    <input type="radio" name="workArrangement" checked={layout.workArrangement === v} onChange={() => set({ workArrangement: v })} className="h-3.5 w-3.5 accent-primary" />
+                    {v === 'Stacked' ? 'Passage above typing box' : 'Side by side'}
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+            <div className="grid gap-x-5 sm:grid-cols-2">
+              <SizeInput label="Passage Width" unit="%" limits={WIDTH_LIMITS.passage} value={layout.widths.passage} onChange={(v) => set({ widths: { ...layout.widths, passage: v } })} />
+              <SizeInput label="Passage Height" unit="pt" limits={HEIGHT_LIMITS.passage} value={layout.heights.passage} onChange={(v) => set({ heights: { ...layout.heights, passage: v } })} />
+              <SizeInput label="Typing Box Width" unit="%" limits={WIDTH_LIMITS.typing} value={layout.widths.typing} onChange={(v) => set({ widths: { ...layout.widths, typing: v } })} />
+              <SizeInput label="Typing Box Height" unit="pt" limits={HEIGHT_LIMITS.typing} value={layout.heights.typing} onChange={(v) => set({ heights: { ...layout.heights, typing: v } })} />
+              <SizeInput label="Header Height (minimum)" unit="pt" limits={HEIGHT_LIMITS.header} value={layout.heights.header} onChange={(v) => set({ heights: { ...layout.heights, header: v } })} />
+              <SizeInput label="Candidate Column Width" unit="px" limits={WIDTH_LIMITS.candidate} value={layout.widths.candidate} onChange={(v) => set({ widths: { ...layout.widths, candidate: v } })} />
             </div>
-            <div className="mt-3 grid grid-cols-2 gap-3">
-              <label className="block">
+          </section>
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <section className={card}>
+              <h3 className="mb-2.5 text-[12.5px] font-bold text-navy-800">Candidate Details</h3>
+              <Checks options={CANDIDATE_OPTIONS} values={layout.candidate} onChange={(candidate) => set({ candidate })} />
+              <p className="mt-2 text-[11px] text-slate-500">Position: see Screen Components (it can also go in the header).</p>
+            </section>
+            <section className={card}>
+              <h3 className="mb-2.5 text-[12.5px] font-bold text-navy-800">Style</h3>
+              <label className="mb-3 block">
                 <span className={labelCls}>Button Style</span>
                 <select value={layout.buttonStyle} onChange={(e) => set({ buttonStyle: e.target.value })} className={inputCls}>
                   <option>Modern</option><option>Classic</option>
@@ -261,38 +325,12 @@ function LayoutEditor({ initial, isNew, branding, exams, layouts, onReloadExams,
                   </button>
                 </span>
               </label>
-            </div>
-          </section>
-        </div>
+            </section>
+          </div>
 
-        <div className="space-y-4">
-          <section className={card}>
-            <h3 className="mb-2.5 text-[12.5px] font-bold text-navy-800">Candidate Details</h3>
-            <Checks options={CANDIDATE_OPTIONS} values={layout.candidate} onChange={(candidate) => set({ candidate })} />
-            <div className="mt-3">
-              <CandidatePositionPicker value={layout.candidatePosition} onChange={(candidatePosition) => set({ candidatePosition })} />
-            </div>
-          </section>
-          <section className={card}>
-            <h3 className="mb-2.5 text-[12.5px] font-bold text-navy-800">Panel Heights <span className="font-normal text-slate-500">(10pt to 250pt)</span></h3>
-            {[['header', 'Header Height'], ['passage', 'Passage Height'], ['typing', 'Typing Box Height']].map(([key, label], i) => (
-              <label key={key} className="mb-3 block">
-                <span className={labelCls}>{i + 1}. {label}</span>
-                <span className="flex items-center gap-2">
-                  <input type="range" min={HEIGHT_LIMITS[key][0]} max={HEIGHT_LIMITS[key][1]} value={layout.heights[key]} aria-label={label}
-                    onChange={(e) => set({ heights: { ...layout.heights, [key]: Number(e.target.value) } })} className="flex-1 accent-primary" />
-                  <input type="number" min={HEIGHT_LIMITS[key][0]} max={HEIGHT_LIMITS[key][1]} key={layout.heights[key]} defaultValue={layout.heights[key]} aria-label={`${label} in points`}
-                    onBlur={(e) => { const n = Math.round(Number(e.target.value)); const v = Number.isFinite(n) && e.target.value !== '' ? Math.max(HEIGHT_LIMITS[key][0], Math.min(HEIGHT_LIMITS[key][1], n)) : layout.heights[key]; e.target.value = v; if (v !== layout.heights[key]) set({ heights: { ...layout.heights, [key]: v } }); }}
-                    onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }}
-                    className="w-[64px] rounded-md border border-slate-300 px-2 py-1 text-right text-[12px] font-semibold text-navy-800" />
-                  <span className="text-[12px] text-slate-500">pt</span>
-                </span>
-              </label>
-            ))}
-          </section>
           <section className={card}>
             <h3 className="mb-2.5 text-[12.5px] font-bold text-navy-800">Colours</h3>
-            <ul className="grid grid-cols-2 gap-2.5">
+            <ul className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
               {COLOR_LABELS.map(([key, label]) => (
                 <li key={key}>
                   <label className="flex items-center gap-2 text-[11.5px] text-slate-700">
@@ -307,7 +345,7 @@ function LayoutEditor({ initial, isNew, branding, exams, layouts, onReloadExams,
           </section>
         </div>
 
-        <section className={`${card} min-w-0`}>
+        <section className={`${card} min-w-0 xl:sticky xl:top-4`}>
           <div className="mb-1 flex items-center justify-between gap-2">
             <h3 className="flex items-center gap-2 text-[12.5px] font-bold text-navy-800">
               <EyeIcon className="h-4 w-4 text-primary" aria-hidden="true" /> LIVE PREVIEW
@@ -316,9 +354,9 @@ function LayoutEditor({ initial, isNew, branding, exams, layouts, onReloadExams,
               <MonitorIcon className="h-3.5 w-3.5" aria-hidden="true" /> Full Screen
             </button>
           </div>
-          <p className="mb-3 text-[11px] text-slate-500">This is how students will see the exam screen. Buttons here only change the preview.</p>
-          <div className="overflow-hidden rounded-lg border border-slate-200">
-            <SampleScreen layout={layout} branding={branding} />
+          <p className="mb-3 text-[11px] text-slate-500">This is how students will see the exam screen. Drag the blue handles to resize; buttons here only change the preview.</p>
+          <div className="max-h-[80vh] overflow-auto rounded-lg border border-slate-200">
+            <SampleScreen layout={layout} branding={branding} onResize={(patch) => set(patch)} />
           </div>
           <p className="mt-3 flex items-start gap-2 rounded-md bg-primary-50 p-2.5 text-[11px] text-primary-700">
             <InfoIcon className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
