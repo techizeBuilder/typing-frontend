@@ -1,6 +1,7 @@
 // Region chips, difficulty tabs/badges and the rules-PDF card from the new
 // design. Region and difficulty are optional admin tags; untagged items only
 // show under "All".
+import { useState } from 'react';
 import { CircleDotIcon, DownloadIcon, LayersIcon, LayoutGridIcon } from 'lucide-react';
 import { resolveAssetUrl, DIFFICULTIES } from './examData';
 
@@ -77,36 +78,43 @@ function IndiaMapIcon(props) {
   );
 }
 
-// Same values the backend accepts for exams.region.
-const REGIONS = [
-  { value: 'Delhi', icon: IndiaGateIcon, color: '#DC2626' },
-  { value: 'UP', icon: TajMahalIcon, color: '#EA580C' },
-  { value: 'MP', icon: ToranGateIcon, color: '#7C3AED' },
-  { value: 'Rajasthan', icon: PalaceIcon, color: '#D97706' },
-  { value: 'Haryana', icon: GopuramGateIcon, color: '#16A34A' },
-  { value: 'Bihar', icon: StupaIcon, color: '#92400E' },
-  { value: 'Other State', icon: IndiaMapIcon, color: '#2563EB' },
-];
+// Built-in drawings, by the state's `icon` (or name).
+const REGION_ICONS = {
+  Delhi: [IndiaGateIcon, '#DC2626'],
+  UP: [TajMahalIcon, '#EA580C'],
+  MP: [ToranGateIcon, '#7C3AED'],
+  Rajasthan: [PalaceIcon, '#D97706'],
+  Haryana: [GopuramGateIcon, '#16A34A'],
+  Bihar: [StupaIcon, '#92400E'],
+  'Other State': [IndiaMapIcon, '#2563EB'],
+};
 
-export function RegionChips({ value, onChange }) {
-  const chips = [{ value: 'all', label: 'All Exam' }, ...REGIONS];
+// A state's uploaded logo, else its built-in drawing, else the India map.
+export function StateIcon({ state, className = 'h-6 w-6', white = false }) {
+  const [brokenUrl, setBrokenUrl] = useState('');
+  if (state.logo_url && state.logo_url !== brokenUrl) {
+    return <img src={resolveAssetUrl(state.logo_url)} alt="" className={`${className} shrink-0 rounded-sm object-contain`} onError={() => setBrokenUrl(state.logo_url)} />;
+  }
+  const [Icon, color] = REGION_ICONS[state.icon] || REGION_ICONS[state.name] || [IndiaMapIcon, '#2563EB'];
+  return <Icon className={`${className} shrink-0`} style={{ color: white ? '#FFFFFF' : color }} aria-hidden="true" />;
+}
+
+export function RegionChips({ states, value, onChange }) {
+  const chips = [{ name: 'all', label: 'All Exam' }, ...states];
   return (
     <div className="mt-3 flex flex-wrap gap-2.5" role="group" aria-label="Filter exams by region">
       {chips.map((p) => {
-        const active = p.value === value;
-        const Icon = p.icon;
+        const active = p.name === value;
         return (
           <button
-            key={p.value}
+            key={p.name}
             type="button"
-            onClick={() => onChange(p.value)}
+            onClick={() => onChange(p.name)}
             aria-pressed={active}
             className={`flex min-w-[112px] items-center justify-center gap-2 rounded-lg border px-4 py-2.5 text-[13px] font-medium transition-colors duration-150 ${
               active ? 'border-primary bg-primary text-white' : 'border-slate-200 bg-white text-navy-800 hover:border-primary hover:text-primary'}`}>
-            {Icon ?
-              <Icon className="h-6 w-6" style={{ color: active ? '#FFFFFF' : p.color }} aria-hidden="true" /> :
-              <LayoutGridIcon className="h-5 w-5" aria-hidden="true" />}
-            {p.label || p.value}
+            {p.label ? <LayoutGridIcon className="h-5 w-5" aria-hidden="true" /> : <StateIcon state={p} white={active} />}
+            {p.label || p.name}
           </button>
         );
       })}

@@ -74,7 +74,7 @@ export function CardSaveButton({ status = 'idle', onClick }) {
 }
 
 // Exam logo uploaded by the admin, else initials.
-export function ExamLogo({ exam, size = 'h-11 w-11', className = 'bg-primary-100 text-primary-700' }) {
+export function ExamLogo({ exam, size = 'h-11 w-11', textSize = 'text-[11px]', className = 'bg-primary-100 text-primary-700' }) {
   const [broken, setBroken] = useState(false);
   if (exam?.image_url && !broken) {
     return (
@@ -95,7 +95,7 @@ export function ExamLogo({ exam, size = 'h-11 w-11', className = 'bg-primary-100
     );
   }
   return (
-    <span className={`grid ${size} shrink-0 place-items-center rounded-full font-display text-[11px] font-bold ${className}`}>
+    <span className={`grid ${size} shrink-0 place-items-center rounded-full font-display ${textSize} font-bold ${className}`}>
       {examInitials(exam.name)}
     </span>
   );

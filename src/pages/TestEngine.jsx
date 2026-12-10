@@ -1963,8 +1963,9 @@ const TestEngine = () => {
     return (
       <LiveInstituteScreen
         layoutId={screenLayoutId || 'default'}
+        exam={exam}
         examName={exam?.name}
-        candidate={{ name: localStorage.getItem('name') || localStorage.getItem('username') || '', rollNo: localStorage.getItem('username') || '' }}
+        candidate={{ photo: profileImageUrl, name: localStorage.getItem('name') || localStorage.getItem('username') || '', rollNo: localStorage.getItem('username') || '' }}
         timeText={formatTime(timeLeft)}
         passage={<div className="text-display" style={{ fontFamily: hindiFontFamily, fontSize: `${settings.testFontSize}px` }}>{renderWords()}</div>}
         hindiBanner={renderHindiModeBanner()}

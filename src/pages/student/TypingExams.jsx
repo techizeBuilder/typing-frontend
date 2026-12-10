@@ -6,6 +6,7 @@ import { TYPING_MODES, PRELOAD, examMatchesMode, chapterInExam } from '../../fea
 import { useExamList, useChapterSummary, useExamOfflineSave, useOnlineStatus } from '../../features/exams/useExamData';
 import { ExamLogo, ModeChips, CardSaveButton, EmptyState, LoadingState, OfflineBanner } from '../../features/exams/ExamUI';
 import { RegionChips } from '../../features/exams/ExamFilters';
+import { useExamStates } from '../../features/exams/examStates';
 import { useFontGroupSettings } from '../../features/fontGroups/fontGroups';
 
 const tones = [
@@ -26,7 +27,9 @@ export default function TypingExams() {
   const modes = offered.length ? offered : TYPING_MODES;
   const mode = modes.some((m) => m.value === params.get('mode')) ? params.get('mode') : modes[0].value;
   const [query, setQuery] = useState('');
-  const [region, setRegion] = useState('all');
+  const [pickedRegion, setRegion] = useState('all');
+  const { states, custom: customStates } = useExamStates();
+  const region = states.some((s) => s.name === pickedRegion) ? pickedRegion : 'all';
   const { exams, loading } = useExamList();
   const summary = useChapterSummary(mode, PRELOAD);
   const offline = useExamOfflineSave(mode);
@@ -40,8 +43,8 @@ export default function TypingExams() {
     [exams, mode, region, query],
   );
 
-  // Region chips appear once the admin has tagged at least one exam.
-  const hasRegions = exams.some((e) => e.region);
+  // Region chips appear once the admin has tagged at least one exam or set up the states.
+  const hasRegions = states.length > 0 && (customStates || exams.some((e) => e.region));
 
   const testCount = (examId) => summary.filter((c) => chapterInExam(c, examId)).length;
 
@@ -62,7 +65,7 @@ export default function TypingExams() {
           onChange={(value) => setParams({ mode: value }, { replace: true })} />
 
         <h3 className="mt-5 font-display text-[16px] font-semibold text-navy-800">Select Exam Pattern</h3>
-        {hasRegions && <RegionChips value={region} onChange={setRegion} />}
+        {hasRegions && <RegionChips states={states} value={region} onChange={setRegion} />}
         <div className="relative mt-3">
           <SearchIcon className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
           <input
@@ -86,7 +89,7 @@ export default function TypingExams() {
                   onClick={() => navigate(`/typing-exam/${exam.id}?mode=${encodeURIComponent(mode)}`)}
                   className={`flex flex-col rounded-xl border border-slate-200 ${tone.card} p-3.5 text-left shadow-card transition-colors duration-150 hover:border-primary`}>
                   <div className="flex w-full gap-3">
-                    <ExamLogo exam={exam} className={tone.logo} />
+                    <ExamLogo exam={exam} size="h-[68px] w-[68px]" textSize="text-[15px]" className={tone.logo} />
                     <span className="min-w-0 flex-1">
                       <span className="block font-display text-[13.5px] font-semibold leading-snug text-navy-800">{exam.name}</span>
                       {exam.display_title && <span className="block text-[11px] leading-snug text-slate-500">{exam.display_title}</span>}

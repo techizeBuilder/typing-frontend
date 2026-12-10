@@ -10,9 +10,10 @@ import { RESULT_COMPONENTS } from '../../utils/examPattern';
 import { mistakeWeights, penaltyLabel } from '../../utils/scoring';
 import { useFontGroupSettings } from '../../features/fontGroups/fontGroups';
 import { isLayoutScreen, useScreenLayouts } from '../../features/screenLayout/screenLayout';
+import { useExamStates } from '../../features/exams/examStates';
 import { ScreenPicker } from '../../features/screenLayout/ScreenPreview';
 import {
-  LANGUAGES, offeredLanguages, allComponents, BACKSPACE, EXAM_REGIONS, FONT_GROUPS, FONT_SIZES, HIGHLIGHT_COLORS, TEST_TIMES, screenOptions, defaultExamData, examToForm, msgOf, saveExam, screenLabel,
+  LANGUAGES, offeredLanguages, allComponents, BACKSPACE, FONT_GROUPS, FONT_SIZES, HIGHLIGHT_COLORS, TEST_TIMES, screenOptions, defaultExamData, examToForm, msgOf, saveExam, screenLabel,
 } from '../../features/exams/adminExamData';
 
 const inputCls = 'w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-[12.5px] text-navy-800 outline-none transition-colors duration-150 focus:border-primary';
@@ -66,6 +67,9 @@ export default function AdminExamForm() {
   const { layouts: screenLayouts } = useScreenLayouts();
   const [examType, setExamType] = useState(null); // 'typing' | 'steno'; null = follow the saved font groups
   const [examData, setExamData] = useState(defaultExamData);
+  const { states } = useExamStates();
+  const stateNames = states.map((s) => s.name);
+  const regionNames = examData.region && !stateNames.includes(examData.region) ? [examData.region, ...stateNames] : stateNames;
   const [currentExam, setCurrentExam] = useState(null);
   const [patterns, setPatterns] = useState([]);
   const [logo, setLogo] = useState(null);
@@ -232,8 +236,8 @@ export default function AdminExamForm() {
                     })()} />
                   <span className="mt-1 block text-[11px] text-slate-500">{isLayoutScreen(examData.screen_type) ? 'Custom layout from the Screen Layout page.' : 'Your own layouts from the Screen Layout page are listed after Screen 6.'} Click the eye icon to preview a screen full size.</span>
                 </div>
-                <Field label="Region" hint="Used by the region filter on the student Typing Exam page.">
-                  <select value={examData.region || ''} onChange={set('region')} className={inputCls}><option value="">Not set (All India)</option>{EXAM_REGIONS.map((r) => <option key={r} value={r}>{r}</option>)}</select>
+                <Field label="Region" hint="State this exam is listed under. Add more states and logos in Exam Management › States & Logos.">
+                  <select value={examData.region || ''} onChange={set('region')} className={inputCls}><option value="">Not set (All India)</option>{regionNames.map((r) => <option key={r} value={r}>{r}</option>)}</select>
                 </Field>
                 <fieldset>
                   <legend className={labelCls}>Status</legend>

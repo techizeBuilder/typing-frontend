@@ -6,7 +6,7 @@
 // own slot in layout.placement; components sharing a slot appear in layout.order.
 // With onResize (the editor's live preview) the header, passage and typing box
 // get drag handles that report new sizes back.
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import { ClockIcon, EyeIcon, EyeOffIcon, MaximizeIcon, MinimizeIcon, PauseIcon, PlayIcon, SendIcon, UserCircle2Icon } from 'lucide-react';
 import { HEADER_SLOTS, HEIGHT_LIMITS, LAYOUT_POSITIONS, SIDE_SLOTS, WIDTH_LIMITS, playKeyClick } from './screenLayout';
 
@@ -30,10 +30,33 @@ function DragHandle({ onDrag, onStart, className, title }) {
   return <span role="presentation" title={title} onPointerDown={down} className={`absolute z-10 touch-none ${className}`} />;
 }
 
+// The exam's logo: the first image that loads, else its initials (previews: "LOGO").
+function ScreenLogo({ srcs, text, style }) {
+  const [failed, setFailed] = useState([]);
+  const src = srcs.find((s) => !failed.includes(s));
+  if (src) {
+    return <img src={src} alt="Exam logo" onError={() => setFailed((f) => [...f, src])} className="h-10 w-10 shrink-0 rounded-full bg-white object-contain p-[2px]" style={style} />;
+  }
+  return <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-white text-[10px] font-bold text-slate-500" style={style}>{text}</span>;
+}
+
+// Candidate photo, or the person icon when there is none (or it cannot load).
+function CandidatePhoto({ src, boxCls, iconCls }) {
+  const [failedSrc, setFailedSrc] = useState('');
+  return (
+    <span className={`grid shrink-0 place-items-center overflow-hidden rounded-full ${boxCls}`}>
+      {src && src !== failedSrc
+        ? <img src={src} alt="Candidate" className="h-full w-full object-cover" onError={() => setFailedSrc(src)} />
+        : <UserCircle2Icon className={iconCls} aria-hidden="true" />}
+    </span>
+  );
+}
+
 export default function InstituteScreen({
   layout,
   branding = {},
-  logoSrc,
+  logoSrcs = [], // tried in order
+  logoText = '', // shown when no logo image loads
   examName,
   candidate = {},
   timeText,
@@ -69,7 +92,7 @@ export default function InstituteScreen({
   const headerH = layout.heights.header;
 
   const visible = {
-    logo: layout.header.logo && (logoSrc || preview),
+    logo: layout.header.logo && (logoSrcs.length > 0 || !!logoText || preview),
     title: layout.header.title && !!title,
     examName: layout.header.examName && !!examName,
     mainTitle: layout.header.mainTitle && !!mainTitle,
@@ -111,7 +134,7 @@ export default function InstituteScreen({
       return (
         <div key="candidate" aria-label="Candidate details" className="inline-flex min-w-0 items-center gap-2">
           {layout.candidate.photo &&
-            <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-white/20"><UserCircle2Icon className="h-6 w-6" aria-hidden="true" /></span>}
+            <CandidatePhoto src={candidate.photo} boxCls="h-10 w-10 bg-white/20" iconCls="h-7 w-7" />}
           <dl className="min-w-0 text-left text-[12px] leading-snug">{lines}</dl>
         </div>
       );
@@ -122,7 +145,7 @@ export default function InstituteScreen({
         className={`border bg-white p-4 text-navy-800 ${side ? 'h-fit w-full shrink-0 text-center lg:w-[var(--cw)]' : 'flex w-full flex-wrap items-center gap-4'}`}
         style={{ borderColor: c.border, '--cw': preview ? `min(${layout.widths.candidate}px, 32%)` : `${layout.widths.candidate}px`, ...(side && preview ? { width: 'var(--cw)' } : {}) }}>
         {layout.candidate.photo &&
-          <span className={`grid h-16 w-16 shrink-0 place-items-center rounded-full bg-slate-100 text-slate-400 ${side ? 'mx-auto mb-2' : ''}`}><UserCircle2Icon className="h-9 w-9" aria-hidden="true" /></span>}
+          <CandidatePhoto src={candidate.photo} boxCls={`h-16 w-16 bg-slate-100 text-slate-400 ${side ? 'mx-auto mb-2' : ''}`} iconCls="h-9 w-9" />}
         <dl className={`text-left text-[12px] ${side ? 'space-y-1' : 'flex flex-wrap gap-x-6 gap-y-1'}`}>{lines}</dl>
       </aside>
     );
@@ -131,9 +154,7 @@ export default function InstituteScreen({
   const item = (key, zone) => {
     switch (key) {
       case 'logo':
-        return logoSrc
-          ? <img key={key} src={logoSrc} alt="" className="h-10 w-10 shrink-0 rounded-full bg-white object-contain p-[2px]" style={{ maxHeight: zone === 'header' ? `${headerH}pt` : undefined }} />
-          : <span key={key} className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-white text-[8px] font-bold text-slate-400" style={{ maxHeight: zone === 'header' ? `${headerH}pt` : undefined }}>LOGO</span>;
+        return <ScreenLogo key={key} srcs={logoSrcs} text={logoText || 'LOGO'} style={{ maxHeight: zone === 'header' ? `${headerH}pt` : undefined }} />;
       case 'timer':
         return (
           <span key={key} className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-[13px] font-bold ${rounded}`} style={{ background: '#FFFFFF', color: c.headerBg, borderColor: c.border }}>

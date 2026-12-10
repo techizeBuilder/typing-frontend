@@ -55,7 +55,7 @@ export const adminNav = [
   { label: 'Students Management', icon: 'users', to: '/admin/students', color: '#A78BFA', visible: can('students'),
     children: [{ label: 'All Students', to: '/admin/students' }, { label: 'Add Student', to: '/admin/students/new' }, { label: 'Import Students', to: '/admin/students?import=1' }, { label: 'Pending Requests', to: '/admin/students?status=Pending' }] },
   { label: 'Exam Management', icon: 'layers', to: '/admin/exams', match: ['/admin/result-patterns'], color: '#FB923C', visible: can('exams'),
-    children: [{ label: 'Manage Exams', to: '/admin/exams' }, { label: 'Add New Exam', to: '/admin/exams/new' }, { label: 'Result Patterns', to: '/admin/result-patterns' }] },
+    children: [{ label: 'Manage Exams', to: '/admin/exams' }, { label: 'Add New Exam', to: '/admin/exams/new' }, { label: 'Result Patterns', to: '/admin/result-patterns' }, { label: 'States & Logos', to: '/admin/exams/states' }] },
   { label: 'Font Groups', icon: 'type', to: '/admin/font-groups', color: '#60A5FA', visible: can('exams') },
   { label: 'Screen Layout', icon: 'monitor', to: '/admin/screen-layout', color: '#2DD4BF', visible: adminOnly },
   { label: 'Test Management', icon: 'clipboard', to: '/admin/content', color: '#34D399', visible: can('chapters'),

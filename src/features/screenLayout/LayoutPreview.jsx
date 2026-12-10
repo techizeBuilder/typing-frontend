@@ -19,7 +19,7 @@ export function SampleScreen({ layout, branding = {}, preview = true, examName =
       onResize={onResize}
       layout={layout}
       branding={branding}
-      logoSrc={branding.logoUrl ? resolveAssetUrl(branding.logoUrl) : null}
+      logoSrcs={branding.logoUrl ? [resolveAssetUrl(branding.logoUrl)] : []}
       examName={examName}
       candidate={{ name: 'Student Name', rollNo: 'student_login' }}
       timeText="13:45"

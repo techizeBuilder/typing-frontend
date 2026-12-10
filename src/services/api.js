@@ -592,6 +592,12 @@ export const settingService = {
     const res = await api.post('/settings/institute-logo', data);
     return res.data;
   },
+  // Logo of a state (States & Logos page); the URL is saved with the list in exam_states.
+  uploadStateLogo: async (file) => {
+    const data = new FormData();
+    data.append('logo', file);
+    return (await api.post('/settings/state-logo', data)).data;
+  },
 };
 
 // Student support tickets. Messages can carry up to 3 image/video attachments.

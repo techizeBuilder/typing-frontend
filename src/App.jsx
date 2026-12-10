@@ -38,6 +38,7 @@ import StudentLayout from './layouts/StudentLayout';
 import AdminLayout from './pages/admin/AdminLayout';
 import AdminDashboard from './pages/admin/AdminDashboard';
 import AdminExams from './pages/admin/AdminExams';
+import AdminExamStates from './pages/admin/AdminExamStates';
 import AdminExamForm from './pages/admin/AdminExamForm';
 import AdminResultPatterns from './pages/admin/AdminResultPatterns';
 import AdminPatternForm from './pages/admin/AdminPatternForm';
@@ -131,6 +132,7 @@ function App() {
             <Route path="/admin" element={<AdminLayout />}>
               <Route index element={<AdminDashboard />} />
               <Route path="exams" element={<AdminExams />} />
+              <Route path="exams/states" element={<AdminExamStates />} />
               <Route path="exams/new" element={<AdminExamForm />} />
               <Route path="exams/:id/edit" element={<AdminExamForm />} />
               <Route path="result-patterns" element={<AdminResultPatterns />} />

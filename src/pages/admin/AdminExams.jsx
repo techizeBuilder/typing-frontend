@@ -10,8 +10,9 @@ import { StatCard } from '../../ui/StatCard';
 import { urlParam } from '../../features/admin/urlParams';
 import { resolveAssetUrl } from '../../features/exams/examData';
 import {
-  EXAM_REGIONS, deleteExamWithConfirm, examKind, examLanguages, getExamFontGroups, msgOf, screenLabel, setExamActive,
+  deleteExamWithConfirm, examKind, examLanguages, getExamFontGroups, msgOf, screenLabel, setExamActive,
 } from '../../features/exams/adminExamData';
+import { useExamStates } from '../../features/exams/examStates';
 import { useScreenLayouts } from '../../features/screenLayout/screenLayout';
 import './Admin.css';
 
@@ -36,6 +37,7 @@ function ActionCard({ n, icon: Icon, color, title, text, to, cta, onClick }) {
 const AdminExams = () => {
   const location = useLocation();
   const { layouts: screenLayouts } = useScreenLayouts();
+  const { states } = useExamStates();
   const [exams, setExams] = useState([]);
   const [chapters, setChapters] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -134,7 +136,7 @@ const AdminExams = () => {
             </span></label>
           <select aria-label="Filter by type" value={kindFilter} onChange={filterChange(setKindFilter)} className={`${selectCls} sm:w-[150px]`}><option value="All">All Types</option><option>Typing</option><option>Steno</option><option>Typing + Steno</option></select>
           <select aria-label="Filter by status" value={statusFilter} onChange={filterChange(setStatusFilter)} className={`${selectCls} sm:w-[130px]`}><option value="All">All Status</option><option>Active</option><option>Inactive</option></select>
-          <select aria-label="Filter by region" value={regionFilter} onChange={filterChange(setRegionFilter)} className={`${selectCls} sm:w-[150px]`}><option value="All">All Regions</option><option value="None">All India (not set)</option>{EXAM_REGIONS.map((r) => <option key={r}>{r}</option>)}</select>
+          <select aria-label="Filter by region" value={regionFilter} onChange={filterChange(setRegionFilter)} className={`${selectCls} sm:w-[150px]`}><option value="All">All Regions</option><option value="None">All India (not set)</option>{states.map((s) => <option key={s.name}>{s.name}</option>)}</select>
           <button type="button" onClick={() => { setSearch(''); setKindFilter('All'); setStatusFilter('All'); setRegionFilter('All'); setPage(1); }} className="flex items-center gap-1.5 rounded-md border border-slate-300 px-3 py-2 text-[12px] font-medium text-slate-600 hover:bg-slate-50"><RotateCcwIcon className="h-3.5 w-3.5" aria-hidden="true" /> Reset</button>
         </div>
         <div className="overflow-x-auto">
