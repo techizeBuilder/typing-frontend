@@ -1919,7 +1919,7 @@ const ResultScreen = () => {
                         : 'You did not meet the required speed and accuracy criteria.'}
                     </p>
                 }
-                <p className="mt-2 text-[11.5px] text-slate-500">Minimum Qualifying Speed : {requiredSpeed} {requiredUnit} ({requiredUnit === 'KDPH' ? (qualifyOn === 'GWPM' ? 'Gross' : 'Net') : qualifyOn})</p>
+                <p className="mt-2 text-[11.5px] text-slate-500">Minimum Qualifying Speed : {requiredSpeed} {requiredUnit} ({requiredUnit === 'KDPH' ? (qualifyOn === 'GWPM' || qualifyOn === 'GROSS' ? 'Gross' : qualifyOn === 'RIGHT' ? 'Right words' : 'Net') : qualifyOn})</p>
                 <p className="text-[11.5px] text-slate-500">Required Accuracy : {requiredAcc}%</p>
               </section>
             </div>

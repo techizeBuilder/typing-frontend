@@ -77,7 +77,7 @@ export default function LiveTests({ kind }) {
                   {today > 0 &&
                     <span className="absolute left-3 top-3 rounded bg-danger px-2 py-[2px] text-[9.5px] font-bold text-white">LIVE</span>
                   }
-                  <ExamLogo exam={exam} size="mt-1 h-20 w-20" textSize="text-[16px]" className="bg-white text-slate-500" />
+                  <ExamLogo exam={exam} size="mt-1 h-24 w-24" textSize="text-[16px]" className="bg-white text-slate-500" />
                   <h4 className="mt-3 font-display text-[20px] font-extrabold leading-snug sm:text-[22px] text-navy-800">{exam.name}</h4>
                   <p className={`mt-2.5 inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-semibold ${theme.badge}`}>
                     <RadioIcon className="h-3 w-3" aria-hidden="true" /> Live Tests Today

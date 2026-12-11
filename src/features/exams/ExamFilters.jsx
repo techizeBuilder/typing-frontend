@@ -93,7 +93,7 @@ const REGION_ICONS = {
 export function StateIcon({ state, className = 'h-6 w-6', white = false }) {
   const [brokenUrl, setBrokenUrl] = useState('');
   if (state.logo_url && state.logo_url !== brokenUrl) {
-    return <img src={resolveAssetUrl(state.logo_url)} alt="" className={`${className} shrink-0 rounded-sm object-contain`} onError={() => setBrokenUrl(state.logo_url)} />;
+    return <img src={resolveAssetUrl(state.logo_url)} alt="" className={`${className} shrink-0 rounded-md bg-white object-contain`} onError={() => setBrokenUrl(state.logo_url)} />;
   }
   const [Icon, color] = REGION_ICONS[state.icon] || REGION_ICONS[state.name] || [IndiaMapIcon, '#2563EB'];
   return <Icon className={`${className} shrink-0`} style={{ color: white ? '#FFFFFF' : color }} aria-hidden="true" />;
@@ -111,9 +111,9 @@ export function RegionChips({ states, value, onChange }) {
             type="button"
             onClick={() => onChange(p.name)}
             aria-pressed={active}
-            className={`flex min-w-[112px] items-center justify-center gap-2 rounded-lg border px-4 py-2.5 text-[13px] font-medium transition-colors duration-150 ${
+            className={`flex min-w-[130px] items-center justify-center gap-2.5 rounded-lg border px-4 py-2 text-[14px] font-medium transition-colors duration-150 ${
               active ? 'border-primary bg-primary text-white' : 'border-slate-200 bg-white text-navy-800 hover:border-primary hover:text-primary'}`}>
-            {p.label ? <LayoutGridIcon className="h-5 w-5" aria-hidden="true" /> : <StateIcon state={p} white={active} />}
+            {p.label ? <LayoutGridIcon className="h-5 w-5" aria-hidden="true" /> : <StateIcon state={p} white={active} className="h-10 w-10" />}
             {p.label || p.name}
           </button>
         );

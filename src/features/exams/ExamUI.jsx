@@ -82,7 +82,7 @@ export function ExamLogo({ exam, size = 'h-11 w-11', textSize = 'text-[11px]', c
         <img
           src={resolveAssetUrl(exam.image_url)}
           alt=""
-          className="h-[85%] w-[85%] object-contain"
+          className="h-[94%] w-[94%] object-contain"
           onError={() => setBroken(true)} />
       </span>
     );

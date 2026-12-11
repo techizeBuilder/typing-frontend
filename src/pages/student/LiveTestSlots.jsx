@@ -130,7 +130,7 @@ export default function LiveTestSlots() {
       <ExamInstructions exam={exam} withPdf />
 
       <section className="mb-4 flex flex-wrap items-center gap-4 rounded-xl bg-navy-900 p-5">
-        <ExamLogo exam={exam} size="h-16 w-16" className="bg-white/10 text-white" />
+        <ExamLogo exam={exam} size="h-20 w-20" className="bg-white/10 text-white" />
         <div className="min-w-0 flex-1">
           <h2 className="font-display text-[22px] font-bold leading-tight text-white sm:text-[26px]">{exam?.name}</h2>
           {exam?.display_title && <p className="mt-1 text-[13px] text-white/75">{exam.display_title}</p>}

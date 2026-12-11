@@ -280,7 +280,7 @@ export default function AdminExamForm() {
                         <input type="checkbox" aria-label={`Passing Criteria ${label}`} checked={!!r.enabled} onChange={(e) => setRule(lang, { enabled: e.target.checked })} className="ml-auto h-4 w-4 accent-primary" />
                       </label>
                       <fieldset disabled={!r.enabled} className={`space-y-3 ${r.enabled ? '' : 'opacity-50'}`}>
-                        <Field label="Result Mode" required><select value={r.qualify_on} onChange={(e) => setRule(lang, { qualify_on: e.target.value })} className={inputCls}><option value="NWPM">Net WPM + Accuracy</option><option value="GWPM">Gross WPM + Accuracy</option></select></Field>
+                        <Field label="Result Mode" required><select value={r.qualify_on} onChange={(e) => setRule(lang, { qualify_on: e.target.value })} className={inputCls}><option value="NET">Net Speed</option><option value="NWPM">Net Speed + Accuracy</option><option value="RIGHT">Only Right Words</option><option value="GROSS">Gross Speed</option><option value="GWPM">Gross Speed + Accuracy</option></select></Field>
                         <Field label={`Minimum Qualifying Speed (${speedUnit})`} required><input type="number" min="0" step="any" required value={r.required_speed} onChange={num('required_speed')} className={inputCls} /></Field>
                         <Field label="Minimum Accuracy (%)" required><input type="number" min="0" max="100" step="any" required value={r.required_accuracy} onChange={num('required_accuracy')} className={inputCls} /></Field>
                       </fieldset>

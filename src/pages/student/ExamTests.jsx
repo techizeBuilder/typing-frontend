@@ -131,7 +131,7 @@ export default function ExamTests() {
     { icon: ClockIcon, label: `Time Duration : ${exam.test_time_minutes} Minutes` },
     rp && { icon: CircleAlertIcon, label: `Qualifying Speed : ${rp.required_speed} ${speedUnitOf(rp)}` },
     rp && { icon: PercentIcon, label: `Error Margin : ${rp.ignorable_mistakes_enabled ? `${rp.ignorable_mistakes_percent}% Free` : `${Math.max(0, 100 - rp.required_accuracy)}%`}` },
-    rp && { icon: CheckCircle2Icon, label: `Result Mode : ${rp.qualify_on === 'GWPM' ? 'Gross' : 'Net'} Speed + Accuracy` },
+    rp && { icon: CheckCircle2Icon, label: `Result Mode : ${({ NET: 'Net Speed', NWPM: 'Net Speed + Accuracy', RIGHT: 'Only Right Words', GROSS: 'Gross Speed', GWPM: 'Gross Speed + Accuracy' })[rp.qualify_on] || 'Net Speed + Accuracy'}` },
     { icon: KeyboardIcon, label: `Backspace : ${BACKSPACE_LABEL[exam.backspace_control] || exam.backspace_control || '—'}` },
     (exam.mistake_policy || rp) && { icon: AlertTriangleIcon, label: `Mistake Policy : ${exam.mistake_policy || `${rp.ignorable_mistakes_enabled ? `${rp.ignorable_penalty_words_per_mistake} Words` : penaltyLabel(rp)} applied per mistake`}` },
     { icon: MonitorIcon, label: `Exam Mode : ${exam.test_paper_screen === 'Paper' ? 'Paper' : 'On Screen'}` },
@@ -161,7 +161,7 @@ export default function ExamTests() {
         <div className={`grid gap-5 ${exam?.rules_pdf_url ? 'lg:grid-cols-[1fr_340px_220px]' : 'lg:grid-cols-[1fr_340px]'}`}>
           <div className="min-w-0">
           <div className="flex items-start gap-4">
-            <ExamLogo exam={exam} size="h-[72px] w-[72px]" className="bg-white/10 text-white" />
+            <ExamLogo exam={exam} size="h-24 w-24" className="bg-white/10 text-white" />
             <div className="min-w-0">
               <h2 className="font-display text-[24px] font-bold leading-tight text-white sm:text-[28px]">{exam?.name}</h2>
               {exam?.display_title && <p className="mt-1 text-[13px] text-white/75">{exam.display_title}</p>}

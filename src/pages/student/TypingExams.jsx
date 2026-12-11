@@ -89,7 +89,7 @@ export default function TypingExams() {
                   onClick={() => navigate(`/typing-exam/${exam.id}?mode=${encodeURIComponent(mode)}`)}
                   className={`flex flex-col rounded-xl border border-slate-200 ${tone.card} p-3.5 text-left shadow-card transition-colors duration-150 hover:border-primary`}>
                   <div className="flex w-full gap-3">
-                    <ExamLogo exam={exam} size="h-[68px] w-[68px]" textSize="text-[15px]" className={tone.logo} />
+                    <ExamLogo exam={exam} size="h-[88px] w-[88px]" textSize="text-[15px]" className={tone.logo} />
                     <span className="min-w-0 flex-1">
                       <span className="block font-display text-[13.5px] font-semibold leading-snug text-navy-800">{exam.name}</span>
                       {exam.display_title && <span className="block text-[11px] leading-snug text-slate-500">{exam.display_title}</span>}

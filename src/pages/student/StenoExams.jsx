@@ -111,7 +111,7 @@ export default function StenoExams({ language }) {
                   }
                   <div className={`relative flex items-start gap-2 ${exam.is_pro_level ? 'pl-6' : ''}`}>
                     {exam.image_url ?
-                      <ExamLogo exam={exam} size="h-10 w-10" /> :
+                      <ExamLogo exam={exam} size="h-[60px] w-[60px]" /> :
                       <span className="grid h-10 w-10 place-items-center rounded-xl text-white" style={{ backgroundColor: p.color }}>
                         <HeadphonesIcon className="h-5 w-5" aria-hidden="true" />
                       </span>

@@ -31,7 +31,7 @@ export function examForMode(exam, mode) {
       for (const [k] of RESULT_COMPONENTS) p[k] = exam.result_components[k] !== false;
     }
     if (rules?.enabled) {
-      p.qualify_on = rules.qualify_on === 'GWPM' ? 'GWPM' : 'NWPM';
+      p.qualify_on = ['NWPM', 'GWPM', 'NET', 'GROSS', 'RIGHT'].includes(rules.qualify_on) ? rules.qualify_on : 'NWPM';
       p.required_speed = Number(rules.required_speed) || 0;
       p.required_accuracy = Number(rules.required_accuracy) || 0;
     }
