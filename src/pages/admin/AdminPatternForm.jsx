@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ClockIcon, GaugeIcon, InfoIcon, PlusIcon, SaveIcon, ScaleIcon, SettingsIcon, TargetIcon, Trash2Icon } from 'lucide-react';
+import { ClockIcon, GaugeIcon, InfoIcon, PlusIcon, SaveIcon, ScaleIcon, SettingsIcon, Trash2Icon } from 'lucide-react';
 import { resultPatternService } from '../../services/api';
 import { PageHeading } from '../../ui/PageHeading';
 import { defaultPatternData, msgOf, patternPayload, patternToForm } from '../../features/exams/adminExamData';
@@ -240,16 +240,6 @@ export default function AdminPatternForm() {
                   <option value="none">Not a mistake</option><option value="half">Half mistake</option><option value="full">Full mistake</option>
                 </select>
               </Field>
-            </div>
-          </Card>
-
-          <Card icon={TargetIcon} title="Passing Criteria">
-            <div className="grid gap-3.5 sm:grid-cols-3">
-              <Field label="Result Mode" required>
-                <select value={p.qualify_on} onChange={(e) => setVal('qualify_on')(e.target.value)} className={inputCls}><option value="NET">Net Speed</option><option value="NWPM">Net Speed + Accuracy</option><option value="RIGHT">Only Right Words</option><option value="GROSS">Gross Speed</option><option value="GWPM">Gross Speed + Accuracy</option></select>
-              </Field>
-              <Field label={`Minimum Qualifying Speed (${p.speed_unit})`} required hint="An exam can set its own per language."><input type="number" required value={p.required_speed} onChange={num('required_speed', (v) => parseInt(v, 10))} className={inputCls} /></Field>
-              <Field label="Minimum Accuracy (%)" required><input type="number" required value={p.required_accuracy} onChange={num('required_accuracy', (v) => parseInt(v, 10))} className={inputCls} /></Field>
             </div>
           </Card>
         </div>

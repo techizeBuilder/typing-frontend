@@ -80,7 +80,7 @@ export default function AdminResultPatterns() {
         <div className="overflow-x-auto">
           <table className="w-full min-w-[860px] text-left">
             <thead className="bg-slate-50 text-[11.5px] font-semibold text-slate-600">
-              <tr>{['S.No.', 'Pattern Name', 'Speed Count', 'Penalty', 'Qualifying', 'Half Mistakes', 'Used By', 'Created On', 'Actions'].map((h) => <th key={h} scope="col" className="px-3 py-2.5">{h}</th>)}</tr>
+              <tr>{['S.No.', 'Pattern Name', 'Speed Count', 'Penalty', 'Half Mistakes', 'Used By', 'Created On', 'Actions'].map((h) => <th key={h} scope="col" className="px-3 py-2.5">{h}</th>)}</tr>
             </thead>
             <tbody className="divide-y divide-slate-100 text-[12px]">
               {loading ? <tr><td colSpan={9} className="px-3 py-8 text-center text-slate-500"><Loader2Icon className="mr-2 inline h-4 w-4 animate-spin" aria-hidden="true" />Loading...</td></tr>
@@ -97,7 +97,6 @@ export default function AdminResultPatterns() {
                         </td>
                         <td className="px-3 py-2.5 text-slate-600">{p.count_right_words_only ? 'Right Words' : p.speed_count}</td>
                         <td className="px-3 py-2.5 text-slate-600">{penaltyLabel(p)}</td>
-                        <td className="px-3 py-2.5 text-slate-600">{p.required_speed} {p.speed_unit === 'KDPH' ? 'KDPH' : p.qualify_on} / {p.required_accuracy}%</td>
                         <td className="px-3 py-2.5 text-slate-600">Count {mistakeWeights(p).half}</td>
                         <td className="px-3 py-2.5">{using.length ? <span title={using.join(', ')} className="rounded bg-primary-50 px-2 py-[2px] text-[10.5px] font-medium text-primary-700">{using.length} exam(s)</span> : <span className="text-slate-400">Not used</span>}</td>
                         <td className="whitespace-nowrap px-3 py-2.5 text-slate-600">{fmtDate(p.created_at)}</td>

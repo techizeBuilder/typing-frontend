@@ -81,11 +81,8 @@ export default function AdminExamForm() {
 
   // Languages whose passing criteria the admin typed; the others follow the chosen pattern.
   const touched = useRef(new Set());
-  const applyPattern = (d, p) => (!p ? d : {
-    ...d,
-    language_rules: Object.fromEntries(Object.entries(d.language_rules).map(([k, r]) => [k, touched.current.has(k) ? r
-      : { ...r, qualify_on: p.qualify_on, required_speed: p.required_speed, required_accuracy: p.required_accuracy }])),
-  });
+  // Passing criteria are set on the exam itself (per language), not on the pattern.
+  const applyPattern = (d) => d;
 
   useEffect(() => {
     let cancelled = false;
@@ -198,7 +195,7 @@ export default function AdminExamForm() {
     ['Formatting Type', examData.test_format === 'normal' ? 'Normal Test' : 'Formatting Test'],
     ['Instructions File', [examData.instructions_text && 'TXT', (rulesPdf || (currentExam?.rules_pdf_url && !removeRulesPdf)) && 'PDF'].filter(Boolean).join(' + ') || '—'],
     ['Logo', logoPreview ? 'Uploaded' : '—'], ['Language', LANGUAGES.filter(([k]) => offered[k]).map(([, l]) => l).join(', ') || '—'],
-    ['Min Qualifying', perLang((r) => (r.enabled ? `${r.required_speed} ${speedUnit} / ${r.required_accuracy}%` : 'Pattern'))],
+    ['Min Qualifying', perLang((r) => `${r.required_speed} ${speedUnit} / ${r.required_accuracy}%`)],
     ['Conducted By', examData.conducted_by || '—'], ['Result Components', `${shownCount} of ${RESULT_COMPONENTS.length}`], ['Status', examData.is_active === false ? 'Inactive' : 'Active'],
   ];
 
@@ -277,14 +274,13 @@ export default function AdminExamForm() {
                     <div className="space-y-3 rounded-lg border border-slate-200 p-3.5">
                       <label className="flex items-center gap-2 text-[12.5px] font-bold text-navy-800">
                         <HourglassIcon className="h-4 w-4 text-primary" aria-hidden="true" /> Passing Criteria {label}
-                        <input type="checkbox" aria-label={`Passing Criteria ${label}`} checked={!!r.enabled} onChange={(e) => setRule(lang, { enabled: e.target.checked })} className="ml-auto h-4 w-4 accent-primary" />
                       </label>
-                      <fieldset disabled={!r.enabled} className={`space-y-3 ${r.enabled ? '' : 'opacity-50'}`}>
+                      <fieldset className="space-y-3">
                         <Field label="Result Mode" required><select value={r.qualify_on} onChange={(e) => setRule(lang, { qualify_on: e.target.value })} className={inputCls}><option value="NET">Net Speed</option><option value="NWPM">Net Speed + Accuracy</option><option value="RIGHT">Only Right Words</option><option value="GROSS">Gross Speed</option><option value="GWPM">Gross Speed + Accuracy</option></select></Field>
                         <Field label={`Minimum Qualifying Speed (${speedUnit})`} required><input type="number" min="0" step="any" required value={r.required_speed} onChange={num('required_speed')} className={inputCls} /></Field>
                         <Field label="Minimum Accuracy (%)" required><input type="number" min="0" max="100" step="any" required value={r.required_accuracy} onChange={num('required_accuracy')} className={inputCls} /></Field>
                       </fieldset>
-                      <p className="text-[11px] text-slate-500">{off ? `Add a ${label} font group below to use this.` : r.enabled ? 'Used instead of the Result Pattern’s criteria.' : 'Off: the Result Pattern’s criteria apply.'}</p>
+                      <p className="text-[11px] text-slate-500">{off ? `Add a ${label} font group below to use this.` : 'Students qualify on these criteria for this exam.'}</p>
                     </div>
                     <div className="grid gap-3.5 rounded-lg border border-slate-200 p-3.5 sm:grid-cols-2">
                       <Field label={`Minimum Words / Strokes (${unit})`} required hint="0 = No Minimum"><input type="number" min="0" step="1" required value={r.min} onChange={num('min')} className={inputCls} /></Field>
@@ -459,7 +455,6 @@ export default function AdminExamForm() {
               <>
                 <dl className="space-y-1.5 text-[12px]">
                   {[
-                    ['Qualifying', `${pattern.required_speed} ${speedUnit === 'KDPH' ? 'KDPH' : pattern.qualify_on} · ${pattern.required_accuracy}%`],
                     ['Speed Count', pattern.speed_count], ['Penalty', `${penaltyLabel(pattern)} per mistake`],
                     ['Half Mistakes', `Count as ${mistakeWeights(pattern).half}`],
                     ['Ignorable Mistakes', pattern.ignorable_mistakes_enabled ? `${pattern.ignorable_mistakes_percent}%` : 'Off'],

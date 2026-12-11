@@ -54,7 +54,7 @@ export const getExamFontGroups = (exam) => {
 export const examToForm = (e) => ({
   ...e, result_pattern_id: e.result_pattern?.id || '', font_groups: getExamFontGroups(e),
   // Exams saved before these settings: criteria off (the pattern's apply), its limits for both languages.
-  language_rules: Object.fromEntries(LANGUAGES.map(([k]) => [k, e.language_rules?.[k] || blankRule(false, e.result_pattern, e)])),
+  language_rules: Object.fromEntries(LANGUAGES.map(([k]) => [k, { ...(e.language_rules?.[k] || blankRule(true, e.result_pattern, e)), enabled: true }])),
   result_components: e.result_components || { ...allComponents(true), ...Object.fromEntries(RESULT_COMPONENTS.map(([k]) => [k, e.result_pattern?.[k] !== false])) },
   test_format: e.test_format || 'formatting', instructions_text: e.instructions_text || '',
 });

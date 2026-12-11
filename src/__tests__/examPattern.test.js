@@ -82,7 +82,7 @@ describe('exam settings on top of the pattern', () => {
   it('an exam without them behaves as before', () => {
     expect(examForMode(exam, 'English Typing')).toEqual(exam);
     const f = examToForm({ ...exam, result_pattern: { ...exam.result_pattern, show_accuracy: false } });
-    expect(f.language_rules.hindi).toMatchObject({ enabled: false, min: 10, max: 500, required_speed: 35 });
+    expect(f.language_rules.hindi).toMatchObject({ enabled: true, min: 10, max: 500, required_speed: 35 });
     expect(f.result_components.show_accuracy).toBe(false);
   });
   it('language decides criteria and limits; components override the pattern', () => {
