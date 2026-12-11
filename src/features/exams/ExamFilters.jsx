@@ -111,9 +111,9 @@ export function RegionChips({ states, value, onChange }) {
             type="button"
             onClick={() => onChange(p.name)}
             aria-pressed={active}
-            className={`flex min-w-[130px] items-center justify-center gap-2.5 rounded-lg border px-4 py-2 text-[14px] font-medium transition-colors duration-150 ${
+            className={`flex min-w-[170px] items-center justify-center gap-3 rounded-xl border px-5 py-2 text-[16px] font-medium transition-colors duration-150 ${
               active ? 'border-primary bg-primary text-white' : 'border-slate-200 bg-white text-navy-800 hover:border-primary hover:text-primary'}`}>
-            {p.label ? <LayoutGridIcon className="h-5 w-5" aria-hidden="true" /> : <StateIcon state={p} white={active} className="h-10 w-10" />}
+            {p.label ? <LayoutGridIcon className="h-5 w-5" aria-hidden="true" /> : <StateIcon state={p} white={active} className="h-20 w-20" />}
             {p.label || p.name}
           </button>
         );

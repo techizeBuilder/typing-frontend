@@ -87,8 +87,8 @@ export default function AdminExamStates() {
                   const hasLogo = r.preview || r.logo_url;
                   return (
                     <li key={r.id} data-state-row="" className="flex flex-wrap items-center gap-3 px-4 py-3">
-                      <span className="grid h-11 w-11 shrink-0 place-items-center overflow-hidden rounded-md border border-slate-200 bg-white">
-                        {r.preview ? <img src={r.preview} alt="" className="h-9 w-9 object-contain" /> : <StateIcon state={r} className="h-9 w-9" />}
+                      <span className="grid h-16 w-16 shrink-0 place-items-center overflow-hidden rounded-md border border-slate-200 bg-white">
+                        {r.preview ? <img src={r.preview} alt="" className="h-14 w-14 object-contain" /> : <StateIcon state={r} className="h-14 w-14" />}
                       </span>
                       <input ref={i === rows.length - 1 ? lastInput : undefined} type="text" value={r.name} maxLength={40} placeholder="State name, e.g. Punjab" aria-label={`Name of ${label}`}
                         onChange={(e) => patch(r.id, { name: e.target.value })}

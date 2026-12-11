@@ -156,8 +156,8 @@ const AdminExams = () => {
                         <td className="px-3 py-2.5">
                           <span className="flex items-center gap-2.5">
                             {e.image_url
-                              ? <img src={resolveAssetUrl(e.image_url)} alt="" className="h-9 w-9 shrink-0 rounded-md border border-slate-200 bg-white object-contain" />
-                              : <span className="grid h-9 w-9 shrink-0 place-items-center rounded-md bg-slate-100 text-slate-400"><LandmarkIcon className="h-4 w-4" aria-hidden="true" /></span>}
+                              ? <img src={resolveAssetUrl(e.image_url)} alt="" className="h-14 w-14 shrink-0 rounded-md border border-slate-200 bg-white object-contain" />
+                              : <span className="grid h-14 w-14 shrink-0 place-items-center rounded-md bg-slate-100 text-slate-400"><LandmarkIcon className="h-4 w-4" aria-hidden="true" /></span>}
                             <span className="leading-tight">
                               <span className="block font-semibold text-navy-800">{e.name}</span>
                               <span className="block text-[10.5px] text-slate-500">{e.display_title || `${kind} Exam`}{e.region ? ` · ${e.region}` : ''}</span>
