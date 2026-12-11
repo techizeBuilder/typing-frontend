@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, session } = require('electron');
+const { app, BrowserWindow, ipcMain, session, shell } = require('electron');
 const path = require('path');
 const fs   = require('fs');
 const crypto = require('crypto');
@@ -136,6 +136,20 @@ function createWindow() {
   });
 
   mainWindow.setMenuBarVisibility(false);
+
+  // Links to other websites (Telegram, YouTube, app download pages) open in the
+  // user's normal browser instead of a bare app window. The app's own pages and
+  // files served by its backend keep opening inside the app as before.
+  mainWindow.webContents.setWindowOpenHandler(({ url }) => {
+    try {
+      const u = new URL(url);
+      if ((u.protocol === 'https:' || u.protocol === 'http:') && u.host !== API_HOST) {
+        shell.openExternal(url);
+        return { action: 'deny' };
+      }
+    } catch { /* not a URL: let Electron decide */ }
+    return { action: 'allow' };
+  });
 
   // F11 toggles full-screen. The menu bar is hidden, so there is no menu
   // accelerator to catch it — intercept the key before the page sees it.
