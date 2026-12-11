@@ -24,6 +24,7 @@ import {
   UserIcon,
 } from 'lucide-react';
 import { settingService } from '../services/api';
+import { API_BASE_URL } from '../config';
 import Testimonials from '../features/reviews/Testimonials';
 import { FooterLinks } from '../features/siteInfo/SiteInfoUI';
 import { LOGO_URL, COLLEGE_NAME, TAGLINE } from '../ui/brand';
@@ -180,7 +181,7 @@ const LandingPage = () => {
         const all = await settingService.getAll();
         setApps({
           desktop: all?.desktop_app_url
-            ? { url: all.desktop_app_url, version: all.desktop_app_version || '', releaseDate: all.desktop_app_release_date || '' }
+            ? { url: `${API_BASE_URL}/settings/desktop-app/download`, version: all.desktop_app_version || '', releaseDate: all.desktop_app_release_date || '' }
             : null,
           mobile: all?.mobile_app_url
             ? { url: all.mobile_app_url, version: all.mobile_app_version || '', releaseDate: all.mobile_app_release_date || '' }

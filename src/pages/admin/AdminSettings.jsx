@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import {
   ClockIcon, DatabaseIcon, DownloadIcon, ImageIcon, MonitorIcon, SettingsIcon, SmartphoneIcon, TypeIcon, WalletIcon, ZapIcon,
 } from 'lucide-react';
-import { settingService } from '../../services/api';
+import api, { settingService } from '../../services/api';
 import AiSettingsCard from '../../features/results/AiSettingsCard';
 import SiteInfoSettingsCard from '../../features/siteInfo/SiteInfoSettingsCard';
 import { PageHeading } from '../../ui/PageHeading';
@@ -66,6 +66,10 @@ const AdminSettings = () => {
   const [mobile, setMobile] = useState({ url: '', version: '', release_date: '' });
   const [appSaving, setAppSaving] = useState(false);
   const [appStatus, setAppStatus] = useState(null);
+  // Desktop installer is uploaded here (no external link): chosen file, typed version, progress.
+  const [installer, setInstaller] = useState({ file: null, version: '' });
+  const [uploadPct, setUploadPct] = useState(null);
+  const [uploadStatus, setUploadStatus] = useState(null);
 
   // ── Institute branding (name + logo shown on downloaded PDFs/passages) ──
   const [instituteName, setInstituteName] = useState('');
@@ -103,7 +107,7 @@ const AdminSettings = () => {
   }, []);
 
   const handleSaveLinks = async () => {
-    if (!isValidUrl(desktop.url) || !isValidUrl(mobile.url)) {
+    if (!isValidUrl(mobile.url)) {
       setAppStatus({ type: 'error', msg: 'Download URLs must start with http:// or https://' });
       return;
     }
@@ -112,9 +116,6 @@ const AdminSettings = () => {
     try {
       // Save each field; empty values clear the link / metadata.
       await Promise.all([
-        settingService.update('desktop_app_url', desktop.url.trim()),
-        settingService.update('desktop_app_version', desktop.version.trim()),
-        settingService.update('desktop_app_release_date', desktop.release_date.trim()),
         settingService.update('mobile_app_url', mobile.url.trim()),
         settingService.update('mobile_app_version', mobile.version.trim()),
         settingService.update('mobile_app_release_date', mobile.release_date.trim()),
@@ -126,6 +127,34 @@ const AdminSettings = () => {
       setAppStatus({ type: 'error', msg: Array.isArray(msg) ? msg.join(', ') : msg });
     } finally {
       setAppSaving(false);
+    }
+  };
+
+  const pickInstaller = (file) => {
+    setUploadStatus(null);
+    setInstaller({ file, version: file ? (/\d+\.\d+\.\d+/.exec(file.name)?.[0] || '') : '' });
+  };
+
+  const handleUploadInstaller = async () => {
+    if (!installer.file) return;
+    setUploadStatus(null);
+    setUploadPct(0);
+    try {
+      const form = new FormData();
+      form.append('version', installer.version.trim());
+      form.append('installer', installer.file);
+      const res = await api.post('/settings/desktop-app/upload', form, {
+        timeout: 0,
+        onUploadProgress: (e) => e.total && setUploadPct(Math.round((e.loaded / e.total) * 100)),
+      });
+      setDesktop({ url: res.data.url, version: res.data.version, release_date: res.data.release_date });
+      setInstaller({ file: null, version: '' });
+      setUploadStatus({ type: 'success', msg: `Version ${res.data.version} uploaded. The website's Download button now gives this file.` });
+    } catch (err) {
+      const msg = err?.response?.data?.message || 'Could not upload the installer.';
+      setUploadStatus({ type: 'error', msg: Array.isArray(msg) ? msg.join(', ') : msg });
+    } finally {
+      setUploadPct(null);
     }
   };
 
@@ -238,9 +267,30 @@ const AdminSettings = () => {
           </Card>
 
           <Card icon={DownloadIcon} title="Application Download Links" className="xl:col-span-2"
-            text="Paste the external download links (e.g. Google Drive share links) for the Desktop and Mobile apps. The landing page's download buttons use these URLs automatically — update a link here to publish a new version without any code change. Leave a URL blank to hide its button.">
+            text="Upload the Windows installer for the Desktop app — the website's download button serves it directly and the old file is replaced. For the Mobile app, paste its link. Leave the Mobile URL blank to hide its button.">
             <div className="grid gap-3 lg:grid-cols-2">
-              {renderAppFields(MonitorIcon, 'Desktop App', 'Windows installer link. Shown as "Download Desktop App" on the landing page.', desktop, setDesktop)}
+              <div className="rounded-lg border border-slate-200 p-3.5">
+                <h4 className="flex items-center gap-1.5 text-[12.5px] font-bold text-navy-800"><MonitorIcon className="h-4 w-4 text-primary" aria-hidden="true" /> Desktop App</h4>
+                <p className="mb-3 text-[11.5px] text-slate-500">Upload the Windows installer (.exe). Tip: the “ia32” setup works on both 32-bit and 64-bit Windows.</p>
+                <p className="mb-3 rounded-md bg-slate-50 px-3 py-2 text-[12px] text-slate-600">
+                  {desktop.url
+                    ? <>Current: <b>version {desktop.version || '—'}</b>{desktop.release_date && <> · uploaded {desktop.release_date}</>} · <a href={`${API_BASE_URL}/settings/desktop-app/download`} className="font-semibold text-primary hover:underline">test download</a></>
+                    : 'No installer uploaded yet — the Download button is hidden.'}
+                </p>
+                <div className="flex flex-wrap items-end gap-3">
+                  <label className="cursor-pointer rounded-md border border-slate-300 px-3 py-2 text-[12px] text-slate-600 hover:bg-slate-50">
+                    {installer.file ? 'Change file' : 'Choose installer (.exe)'}
+                    <input type="file" accept=".exe" className="sr-only" onChange={(e) => pickInstaller(e.target.files?.[0] || null)} />
+                  </label>
+                  <label className="block"><span className={labelCls}>Version</span>
+                    <input type="text" placeholder="e.g. 1.4.0" value={installer.version} onChange={(e) => setInstaller({ ...installer, version: e.target.value })} className={`${inputCls} w-[110px]`} /></label>
+                  <button type="button" onClick={handleUploadInstaller} disabled={!installer.file || uploadPct !== null} className={btnCls}>
+                    {uploadPct !== null ? `Uploading… ${uploadPct}%` : 'Upload'}
+                  </button>
+                </div>
+                {installer.file && <p className="mt-2 truncate text-[11.5px] text-slate-500">{installer.file.name} ({(installer.file.size / 1048576).toFixed(1)} MB)</p>}
+                <div className="mt-2"><Status status={uploadStatus} /></div>
+              </div>
               {renderAppFields(SmartphoneIcon, 'Mobile App', 'Android/iOS app link (APK or store URL). Shown as "Download Mobile App" on the landing page.', mobile, setMobile)}
             </div>
             <div className="mt-3 flex flex-wrap items-center gap-3">
