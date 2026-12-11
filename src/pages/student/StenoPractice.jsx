@@ -16,6 +16,7 @@ import {
   TypeIcon,
   VolumeXIcon,
 } from 'lucide-react';
+import api from '../../services/api';
 import { Breadcrumbs } from '../../ui/PageHeading';
 import { STENO_MODES, PRELOAD, modeLabel, sortByChapterNo, startTestState } from '../../features/exams/examData';
 import { useExamList, useChapterSession } from '../../features/exams/useExamData';
@@ -95,10 +96,29 @@ export default function StenoPractice() {
   const [current, setCurrent] = useState(0);
   const [audioError, setAudioError] = useState('');
 
-  // The selected words map onto the audio by position (dictations are read at
-  // an even pace), so the segment is an estimate.
-  const segStart = range && duration ? (duration * range.start) / total : 0;
-  const segEnd = range && duration ? (duration * (range.end + 1)) / total : duration;
+  // Exact word times from OpenAI Whisper (fetched once a part is chosen and
+  // cached on the server). If unavailable (offline, no key, error) the part is
+  // estimated by word position instead.
+  const [timing, setTiming] = useState({ id: null, data: null });
+  useEffect(() => {
+    if (!range || !chapter?.id || !audioUrl || timing.id === chapter.id) return undefined;
+    let cancelled = false;
+    const id = chapter.id;
+    api.get(`/chapters/${id}/word-timings`, { timeout: 180000 })
+      .then((res) => { if (!cancelled) setTiming({ id, data: res.data }); })
+      .catch(() => { if (!cancelled) setTiming({ id, data: null }); });
+    return () => { cancelled = true; };
+  }, [range, chapter?.id, audioUrl, timing.id]);
+  const timings = timing.id === chapter?.id ? timing.data : null;
+  const timingsLoading = Boolean(range && audioUrl && timing.id !== chapter?.id);
+  const exact = Boolean(timings && timings.starts?.length === total);
+
+  const segStart = !range || !duration ? 0
+    : exact ? Math.min(duration, timings.starts[range.start])
+      : (duration * range.start) / total;
+  const segEnd = !range || !duration ? duration
+    : exact ? Math.min(duration, timings.ends[range.end] + 0.3)
+      : (duration * (range.end + 1)) / total;
   const segLength = Math.max(0, segEnd - segStart);
   const segPos = Math.min(segLength, Math.max(0, current - segStart));
 
@@ -131,6 +151,7 @@ export default function StenoPractice() {
       setAudioError(navigator.onLine ? 'No audio is attached to this dictation.' : 'Audio is not available offline. Connect to the internet, or save this exam for offline use first.');
       return;
     }
+    if (timingsLoading) { setAudioError('Finding the exact words in the audio — please try again in a few seconds.'); return; }
     if (el.currentTime < segStart - 0.25 || el.currentTime >= segEnd - 0.25) el.currentTime = segStart;
     el.playbackRate = (activeSpeed / defaultSpeed) * fluctRef.current;
     el.volume = volume / 100;
@@ -160,12 +181,15 @@ export default function StenoPractice() {
   const changeRange = (r) => {
     pause();
     setRange(r);
-    if (audioRef.current && duration) {
-      const start = r ? (duration * r.start) / total : 0;
-      audioRef.current.currentTime = start;
-      setCurrent(start);
-    }
   };
+
+  // Park the playhead at the start of the chosen part whenever it (or its
+  // timing) changes, so Play always begins at the first chosen word.
+  useEffect(() => {
+    if (!audioRef.current || !duration) return;
+    audioRef.current.currentTime = segStart;
+    setCurrent(segStart);
+  }, [range, exact, duration]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ─── Transcription ─────────────────────────────────────────────────────────
   const openPicker = () => {
@@ -347,7 +371,7 @@ export default function StenoPractice() {
             <button type="button" onClick={restart} disabled={!audioUrl} className="flex items-center gap-1.5 hover:text-navy-800 disabled:opacity-50" title="Back to the start">
               <RotateCcwIcon className="h-3.5 w-3.5" aria-hidden="true" /> {fmt(segPos)}
             </button>
-            <span className="ml-auto">{duration ? fmt(segLength) : '--:--'}{range && duration ? ' (estimated part)' : ''}</span>
+            <span className="ml-auto">{duration ? fmt(segLength) : '--:--'}{range && duration ? (timingsLoading ? ' (finding exact words…)' : exact ? ' (exact part)' : ' (estimated part)') : ''}</span>
           </div>
         </div>
         {noAudio
