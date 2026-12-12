@@ -140,13 +140,31 @@ const AdminSettings = () => {
     setUploadStatus(null);
     setUploadPct(0);
     try {
-      const form = new FormData();
-      form.append('version', installer.version.trim());
-      form.append('installer', installer.file);
-      const res = await api.post('/settings/desktop-app/upload', form, {
-        timeout: 0,
-        onUploadProgress: (e) => e.total && setUploadPct(Math.round((e.loaded / e.total) * 100)),
-      });
+      const file = installer.file;
+      const CHUNK = 1024 * 1024;
+      const total = Math.ceil(file.size / CHUNK);
+      const uploadId = Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+      let res;
+      for (let i = 0; i < total; i += 1) {
+        const form = new FormData();
+        form.append('uploadId', uploadId);
+        form.append('index', String(i));
+        form.append('total', String(total));
+        form.append('name', file.name);
+        form.append('version', installer.version.trim());
+        form.append('chunk', file.slice(i * CHUNK, (i + 1) * CHUNK), 'chunk.bin');
+        for (let attempt = 1; ; attempt += 1) {
+          try {
+            res = await api.post('/settings/desktop-app/upload-chunk', form, { timeout: 90000 });
+            break;
+          } catch (e) {
+            const s = e.response?.status;
+            if (attempt >= 8 || (s && s < 500 && s !== 408)) throw e;
+            await new Promise((r) => setTimeout(r, attempt * 2000));
+          }
+        }
+        setUploadPct(Math.round(((i + 1) / total) * 100));
+      }
       setDesktop({ url: res.data.url, version: res.data.version, release_date: res.data.release_date });
       setInstaller({ file: null, version: '' });
       setUploadStatus({ type: 'success', msg: `Version ${res.data.version} uploaded. The website's Download button now gives this file.` });
