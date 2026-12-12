@@ -249,7 +249,7 @@ const AdminLayout = () => {
           </div>
         </header>
 
-        <main className="admin-v2 scroll-thin min-h-0 flex-1 overflow-y-auto overflow-x-hidden p-3 sm:p-5 lg:p-8">
+        <main className="admin-v2 scroll-thin relative min-h-0 flex-1 overflow-y-auto overflow-x-hidden p-3 sm:p-5 lg:p-8">
           {/* Keyed by the URL so sidebar sub-links (?new=1, ?search=…) re-open the page in that state. */}
           <div key={pathname + search}>
             {blocked ? <NotFoundPage kind="noAccess" inAdmin /> : <Outlet />}

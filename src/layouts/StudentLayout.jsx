@@ -14,7 +14,7 @@ export default function StudentLayout() {
       <StudentSidebar mobileOpen={mobileOpen} onClose={() => setMobileOpen(false)} />
       <div className="flex min-w-0 flex-1 flex-col">
         <StudentHeader onMenuClick={() => setMobileOpen(true)} />
-        <main className="layout-main scroll-thin min-h-0 flex-1 overflow-y-auto overflow-x-hidden">
+        <main className="layout-main scroll-thin relative min-h-0 flex-1 overflow-y-auto overflow-x-hidden">
           <Outlet />
         </main>
       </div>
