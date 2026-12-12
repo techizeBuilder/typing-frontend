@@ -329,6 +329,11 @@ export const chapterService = {
     const response = await api.delete(`/chapters/${id}`);
     return response.data;
   },
+  // Builds the AI text-to-speech dictation from the passage (can take a minute or two).
+  generateAiAudio: async (chapterId, voice) => {
+    const response = await api.post(`/chapters/${chapterId}/ai-audio`, { voice }, { timeout: 600000 });
+    return response.data;
+  },
   uploadAudio: async (chapterId, audioFile) => {
     const fd = new FormData();
     fd.append('audio', audioFile);

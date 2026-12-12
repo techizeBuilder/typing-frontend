@@ -133,11 +133,17 @@ export const examInitials = (name) =>
 
 // Dictation audio URL for an <audio> element, which cannot send the login header,
 // so the token travels as ?access_token= (the API accepts it on this route only).
-export const chapterAudioUrl = (chapterId) => {
+// wpm: AI dictations only — the same dictation re-paced on the server to that speed.
+export const chapterAudioUrl = (chapterId, wpm) => {
   let token = null;
   try { token = localStorage.getItem('token'); } catch { /* storage unavailable */ }
-  return `${API_BASE_URL}/chapters/${chapterId}/audio${token ? `?access_token=${encodeURIComponent(token)}` : ''}`;
+  const q = [token && `access_token=${encodeURIComponent(token)}`, wpm && `wpm=${wpm}`].filter(Boolean).join('&');
+  return `${API_BASE_URL}/chapters/${chapterId}/audio${q ? `?${q}` : ''}`;
 };
+
+// AI text-to-speech dictation: the server can re-pace it to any speed (steps of 5),
+// so a different speed is a different file instead of faster/slower playback.
+export const isAiAudio = (chapter) => chapter?.audio_source === 'ai';
 
 // ─── Offline storage ──────────────────────────────────────────────────────────
 // Offline entries are keyed by exam + API mode + test type.

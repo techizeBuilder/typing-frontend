@@ -18,7 +18,7 @@ import {
 } from 'lucide-react';
 import api from '../../services/api';
 import { Breadcrumbs } from '../../ui/PageHeading';
-import { STENO_MODES, PRELOAD, modeLabel, sortByChapterNo, startTestState } from '../../features/exams/examData';
+import { STENO_MODES, PRELOAD, chapterAudioUrl, isAiAudio, modeLabel, sortByChapterNo, startTestState } from '../../features/exams/examData';
 import { useExamList, useChapterSession } from '../../features/exams/useExamData';
 import { EmptyState, LoadingState } from '../../features/exams/ExamUI';
 import { DifficultyBadge, ExamInstructions } from '../../features/exams/ExamFilters';
@@ -88,7 +88,13 @@ export default function StenoPractice() {
   // ─── Dictation audio ───────────────────────────────────────────────────────
   // No audio uploaded for this dictation (the test data says so) — don't request it.
   const noAudio = !!chapter && 'audio_url' in chapter && !chapter.audio_url;
-  const { url: audioUrl, ready: audioReady } = useDictationAudio(noAudio ? null : chapter?.id);
+  const { url: baseAudioUrl, ready: audioReady } = useDictationAudio(noAudio ? null : chapter?.id);
+  // AI voice dictations: another speed is the same voice re-paced on the server
+  // (natural speech, longer/shorter pauses), not faster/slower playback.
+  // Offline, the saved default-speed audio is scaled instead.
+  const aiWpm = baseAudioUrl && isAiAudio(chapter) && navigator.onLine && activeSpeed !== defaultSpeed && activeSpeed % 5 === 0 ? activeSpeed : null;
+  const audioUrl = aiWpm ? chapterAudioUrl(chapter.id, aiWpm) : baseAudioUrl;
+  const rateBase = aiWpm ? 1 : activeSpeed / defaultSpeed;
   const audioRef = useRef(null);
   const fluctRef = useRef(1);
   const [playing, setPlaying] = useState(false);
@@ -100,24 +106,27 @@ export default function StenoPractice() {
   // cached on the server). If unavailable (offline, no key, error) the part is
   // estimated by word position instead.
   const [timing, setTiming] = useState({ id: null, data: null });
+  const timingId = chapter?.id ? `${chapter.id}:${aiWpm || ''}` : null;
   useEffect(() => {
-    if (!range || !chapter?.id || !audioUrl || timing.id === chapter.id) return undefined;
+    if (!range || !timingId || !audioUrl || timing.id === timingId) return undefined;
     let cancelled = false;
-    const id = chapter.id;
-    api.get(`/chapters/${id}/word-timings`, { timeout: 180000 })
+    const id = timingId;
+    api.get(`/chapters/${chapter.id}/word-timings${aiWpm ? `?wpm=${aiWpm}` : ''}`, { timeout: 180000 })
       .then((res) => { if (!cancelled) setTiming({ id, data: res.data }); })
       .catch(() => { if (!cancelled) setTiming({ id, data: null }); });
     return () => { cancelled = true; };
-  }, [range, chapter?.id, audioUrl, timing.id]);
-  const timings = timing.id === chapter?.id ? timing.data : null;
-  const timingsLoading = Boolean(range && audioUrl && timing.id !== chapter?.id);
+  }, [range, timingId, audioUrl, timing.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  const timings = timing.id === timingId ? timing.data : null;
+  const timingsLoading = Boolean(range && audioUrl && timing.id !== timingId);
   const exact = Boolean(timings && timings.starts?.length === total);
 
   const segStart = !range || !duration ? 0
     : exact ? Math.min(duration, timings.starts[range.start])
       : (duration * range.start) / total;
+  // A short tail after the last word, but never into the next word.
   const segEnd = !range || !duration ? duration
-    : exact ? Math.min(duration, timings.ends[range.end] + 0.3)
+    : exact ? Math.min(duration, Math.max(timings.ends[range.end] + 0.05, Math.min(timings.ends[range.end] + 0.3,
+      range.end + 1 < total ? timings.starts[range.end + 1] - 0.03 : Infinity)))
       : (duration * (range.end + 1)) / total;
   const segLength = Math.max(0, segEnd - segStart);
   const segPos = Math.min(segLength, Math.max(0, current - segStart));
@@ -125,19 +134,19 @@ export default function StenoPractice() {
   useEffect(() => {
     const el = audioRef.current;
     if (!el) return;
-    el.playbackRate = (activeSpeed / defaultSpeed) * fluctRef.current;
+    el.playbackRate = rateBase * fluctRef.current;
     el.volume = volume / 100;
-  }, [activeSpeed, defaultSpeed, volume]);
+  }, [rateBase, volume, audioUrl]);
 
   // Fluctuation: vary the pace every few seconds around the chosen speed.
   useEffect(() => {
     if (!playing || !fluctuation) { fluctRef.current = 1; return undefined; }
     const id = setInterval(() => {
       fluctRef.current = 1 + (Math.random() * 2 - 1) * fluctuation;
-      if (audioRef.current) audioRef.current.playbackRate = (activeSpeed / defaultSpeed) * fluctRef.current;
+      if (audioRef.current) audioRef.current.playbackRate = rateBase * fluctRef.current;
     }, 4000);
     return () => clearInterval(id);
-  }, [playing, fluctuation, activeSpeed, defaultSpeed]);
+  }, [playing, fluctuation, rateBase]);
 
   // Stop the dictation when the page closes.
   useEffect(() => () => audioRef.current?.pause(), []);
@@ -153,7 +162,7 @@ export default function StenoPractice() {
     }
     if (timingsLoading) { setAudioError('Finding the exact words in the audio — please try again in a few seconds.'); return; }
     if (el.currentTime < segStart - 0.25 || el.currentTime >= segEnd - 0.25) el.currentTime = segStart;
-    el.playbackRate = (activeSpeed / defaultSpeed) * fluctRef.current;
+    el.playbackRate = rateBase * fluctRef.current;
     el.volume = volume / 100;
     el.play().then(() => setPlaying(true)).catch(() => setAudioError('The audio could not be played. It may still be loading.'));
   };
@@ -177,6 +186,17 @@ export default function StenoPractice() {
     setCurrent(t);
     if (range && duration && t >= segEnd) { e.currentTarget.pause(); setPlaying(false); }
   };
+
+  // timeupdate only fires about every 250 ms — too late to stop before the next
+  // word. While a part plays, check the position every 20 ms instead.
+  useEffect(() => {
+    if (!playing || !range) return undefined;
+    const id = setInterval(() => {
+      const el = audioRef.current;
+      if (el && segEnd && el.currentTime >= segEnd) { el.pause(); setPlaying(false); }
+    }, 20);
+    return () => clearInterval(id);
+  }, [playing, range, segEnd]);
 
   const changeRange = (r) => {
     pause();
@@ -270,7 +290,8 @@ export default function StenoPractice() {
       <ExamInstructions exam={exam} withPdf />
 
       {audioUrl &&
-        <audio ref={audioRef} src={audioUrl} preload="metadata"
+        <audio key={audioUrl} ref={audioRef} src={audioUrl} preload="metadata"
+          onLoadStart={() => { setDuration(0); setCurrent(0); }}
           onLoadedMetadata={(e) => setDuration(e.currentTarget.duration || 0)}
           onTimeUpdate={onTimeUpdate}
           onEnded={() => setPlaying(false)}
@@ -296,7 +317,7 @@ export default function StenoPractice() {
               {seen ? <EyeIcon className="h-4 w-4" aria-hidden="true" /> : <EyeOffIcon className="h-4 w-4" aria-hidden="true" />} {seen ? 'Seen' : 'Unseen'}
             </span>
             <span title="Length of the selected dictation audio" className="flex items-center gap-1.5 rounded-md border border-rose-200 px-3 py-2 text-[12.5px] font-semibold text-danger">
-              <ClockIcon className="h-4 w-4" aria-hidden="true" /> {duration ? fmt(segLength / (activeSpeed / defaultSpeed)) : '--:--'}
+              <ClockIcon className="h-4 w-4" aria-hidden="true" /> {duration ? fmt(segLength / rateBase) : '--:--'}
             </span>
           </div>
         </div>
@@ -307,7 +328,7 @@ export default function StenoPractice() {
             <span className="mb-1.5 block text-[13px] font-semibold text-navy-800">Dictation Speed</span>
             <span className="relative block">
               <GaugeIcon className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" aria-hidden="true" />
-              <select value={activeSpeed} onChange={(e) => setSpeed(Number(e.target.value))} className={`${fieldCls} pl-9 pr-3`}>
+              <select value={activeSpeed} onChange={(e) => { pause(); setSpeed(Number(e.target.value)); }} className={`${fieldCls} pl-9 pr-3`}>
                 {speeds.map((s) => <option key={s} value={s}>{s} WPM{s === defaultSpeed ? ' (Default)' : ''}</option>)}
               </select>
             </span>

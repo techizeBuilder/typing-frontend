@@ -39,6 +39,8 @@ export const blankChapter = () => ({
   content_text: '',
   word_count: '', // auto-calculated from content_text; admin may override
   steno_speed: 100, // default Steno dictation speed (WPM); only sent for Steno chapters
+  audio_source: 'file', // Steno: 'file' = uploaded audio, 'ai' = AI text-to-speech
+  tts_voice: 'ash',
   difficulty: '',
   is_active: true,
 });
@@ -58,12 +60,33 @@ export const chapterToForm = (chapter) => ({
   // Fall back to the live count so legacy chapters (word_count null) show a value.
   word_count: (chapter.word_count ?? '') === '' ? countWords(chapter.content_text) : chapter.word_count,
   test_date: new Date(chapter.test_date).toISOString().split('T')[0],
+  audio_source: chapter.audio_source === 'ai' ? 'ai' : 'file',
+  tts_voice: chapter.tts_voice || 'ash',
 });
 
-// Create or update a test, then upload the steno audio if one was chosen. Returns the saved id.
-export async function saveChapter(formData, currentChapter, audioFile) {
+// AI voices for text-to-speech dictations (OpenAI voices).
+export const TTS_VOICES = [
+  { id: 'ash', label: 'Ash (male, clear)' },
+  { id: 'coral', label: 'Coral (female, warm)' },
+  { id: 'onyx', label: 'Onyx (male, deep)' },
+  { id: 'nova', label: 'Nova (female, bright)' },
+  { id: 'sage', label: 'Sage (female, calm)' },
+  { id: 'alloy', label: 'Alloy (neutral)' },
+  { id: 'echo', label: 'Echo (male, soft)' },
+  { id: 'shimmer', label: 'Shimmer (female, light)' },
+  { id: 'verse', label: 'Verse (male, expressive)' },
+  { id: 'ballad', label: 'Ballad (male, gentle)' },
+  { id: 'fable', label: 'Fable (male, British)' },
+  { id: 'marin', label: 'Marin (female, natural)' },
+  { id: 'cedar', label: 'Cedar (male, natural)' },
+];
+
+// Create or update a test, then upload the steno audio if one was chosen (or
+// build the AI dictation when the audio source is AI). Returns the saved id.
+// onStep(text) reports progress for the slow AI step.
+export async function saveChapter(formData, currentChapter, audioFile, onStep) {
   const cleanData = { ...formData };
-  ['id', 'created_at', 'updated_at', 'audio_url', 'exam', 'exams'].forEach((k) => delete cleanData[k]);
+  ['id', 'created_at', 'updated_at', 'audio_url', 'tts_key', 'exam', 'exams'].forEach((k) => delete cleanData[k]);
   const ids = Array.isArray(cleanData.exam_ids) ? cleanData.exam_ids.filter(Boolean) : [];
   cleanData.exam_ids = ids;
   cleanData.exam_id = ids.length > 0 ? ids[0] : null;
@@ -81,11 +104,16 @@ export async function saveChapter(formData, currentChapter, audioFile) {
     cleanData.hindi_font_type = cleanData.font_group === 'Steno Hindi' ? (cleanData.hindi_font_type || 'Mangal') : null;
     // Persist the admin-selected default dictation speed (WPM) for Steno chapters.
     cleanData.steno_speed = parseInt(cleanData.steno_speed, 10) || 100;
+    cleanData.audio_source = cleanData.audio_source === 'ai' ? 'ai' : 'file';
+    cleanData.tts_voice = cleanData.tts_voice || 'ash';
   } else {
     delete cleanData.language_type;
     delete cleanData.hindi_font_type;
     delete cleanData.steno_speed;
+    delete cleanData.audio_source;
+    delete cleanData.tts_voice;
   }
+  const useAi = isStenoGroup(cleanData.font_group) && cleanData.audio_source === 'ai';
 
   let savedId = currentChapter?.id;
   if (currentChapter) {
@@ -113,7 +141,18 @@ export async function saveChapter(formData, currentChapter, audioFile) {
   }
 
   // Upload audio file separately if one was selected
-  if (audioFile && savedId) await chapterService.uploadAudio(savedId, audioFile);
+  if (!useAi && audioFile && savedId) await chapterService.uploadAudio(savedId, audioFile);
+  if (useAi && savedId) {
+    onStep?.('Creating AI voice dictation… (up to a couple of minutes for long passages)');
+    try {
+      await chapterService.generateAiAudio(savedId, cleanData.tts_voice);
+    } catch (err) {
+      const e = new Error(`The test was saved, but the AI audio could not be created: ${errorText(err, 'failed').replace(/\.+$/, '')}. Open the test and save again to retry.`);
+      e.savedId = savedId;
+      e.aiAudio = true;
+      throw e;
+    }
+  }
   return savedId;
 }
 

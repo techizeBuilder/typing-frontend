@@ -125,7 +125,7 @@ const AdminChapters = () => {
     const rows = filtered.map((c) => ({
       'Test ID': c.chapter_no, Title: c.name || '', Type: isStenoGroup(c.font_group) ? 'Steno' : 'Typing', Mode: c.test_type,
       Exams: chapterExamNames(c).join(', '), Level: c.difficulty || '', 'Font Group': c.font_group, Words: c.word_count ?? '',
-      'Steno Speed': isStenoGroup(c.font_group) ? c.steno_speed ?? '' : '', Audio: c.audio_url ? 'Yes' : '', Duration: durationOf(c),
+      'Steno Speed': isStenoGroup(c.font_group) ? c.steno_speed ?? '' : '', Audio: c.audio_url ? (c.audio_source === 'ai' ? 'AI voice' : 'Yes') : '', Duration: durationOf(c),
       'Test Date': dayKey(c.test_date), Status: c.is_active === false ? 'Inactive' : 'Active', 'Created On': c.created_at ? dayKey(c.created_at) : '', Description: c.description || '',
     }));
     if (rows.length === 0) { alert('No tests match the current filters.'); return; }
@@ -237,7 +237,7 @@ const AdminChapters = () => {
                         <td className="px-3 py-2.5 text-slate-600">{c.font_group}</td>
                         <td className="whitespace-nowrap px-3 py-2.5 text-slate-600">
                           {c.word_count ?? '—'} Words
-                          {steno && <span className="block text-[10.5px] text-slate-500">{c.steno_speed ?? 100} WPM {c.audio_url ? <span className="text-emerald-700"><HeadphonesIcon className="inline h-3 w-3" aria-hidden="true" /> Audio</span> : <span className="text-rose-600">· no audio</span>}</span>}
+                          {steno && <span className="block text-[10.5px] text-slate-500">{c.steno_speed ?? 100} WPM {c.audio_url ? <span className="text-emerald-700"><HeadphonesIcon className="inline h-3 w-3" aria-hidden="true" /> {c.audio_source === 'ai' ? 'AI voice' : 'Audio'}</span> : <span className="text-rose-600">· no audio</span>}</span>}
                         </td>
                         <td className="whitespace-nowrap px-3 py-2.5 text-slate-600">{durationOf(c)}</td>
                         <td className="whitespace-nowrap px-3 py-2.5 text-slate-600">{fmtDate(c.test_date)}<span className="block text-[10px] text-slate-400">Created {fmtDate(c.created_at)}</span></td>

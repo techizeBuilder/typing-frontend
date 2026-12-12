@@ -9,7 +9,7 @@ import { findInterface, isSeen } from '../features/steno/stenoPractice';
 import { brandCss, brandHtml, useInstituteBrand } from '../features/exams/passagePdf';
 import { scoreResult, speedUnitOf } from '../utils/scoring';
 import { examForMode, patternSnapshot } from '../utils/examPattern';
-import { chapterAudioUrl } from '../features/exams/examData';
+import { chapterAudioUrl, isAiAudio } from '../features/exams/examData';
 import { stenoMarkup } from '../features/results/stenoAlign';
 import './StenoTestEngine.css';
 import { timingOf } from '../features/results/resultTiming';
@@ -220,13 +220,30 @@ const StenoTestEngine = () => {
   }, [chapter?.id]);
 
   const audioUrl = resolvedAudioUrl;
+  // AI voice dictation at a non-default speed: the server re-paces the voice to
+  // that speed (natural speech, different pauses), so it plays at 1×. Offline or
+  // for uploaded recordings, the default audio is scaled instead.
+  const aiWpm = isAiAudio(chapter) && !selfAudioUrl && audioUrl && navigator.onLine
+    && audioSpeed !== defaultSpeed && audioSpeed % 5 === 0 ? audioSpeed : null;
+  const playSrc = aiWpm ? chapterAudioUrl(chapter.id, aiWpm) : audioUrl;
+  const rateFor = (speed) => (isAiAudio(chapter) && !selfAudioUrl && navigator.onLine && speed % 5 === 0 ? 1 : speed / defaultSpeed);
+  // Where to continue after switching to another AI speed file: { frac, play }.
+  const resumeRef = useRef(null);
 
   // ─── Audio event handlers ────────────────────────────────────────────────────
   useEffect(() => {
     const el = audioRef.current;
     if (!el) return;
     const onTime     = () => setAudioCurrentTime(el.currentTime);
-    const onDuration = () => setAudioDuration(el.duration || 0);
+    const onDuration = () => {
+      setAudioDuration(el.duration || 0);
+      const resume = resumeRef.current;
+      if (resume && el.duration) {
+        resumeRef.current = null;
+        el.currentTime = resume.frac * el.duration;
+        if (resume.play) el.play().then(() => setAudioPlaying(true)).catch(() => {});
+      }
+    };
     const onEnded    = () => { setAudioPlaying(false); setAudioEnded(true); };
     el.addEventListener('timeupdate',      onTime);
     el.addEventListener('loadedmetadata',  onDuration);
@@ -244,7 +261,7 @@ const StenoTestEngine = () => {
       return;
     }
     if (!audioRef.current) return;
-    audioRef.current.playbackRate = audioSpeed / defaultSpeed;
+    audioRef.current.playbackRate = rateFor(audioSpeed);
     audioRef.current.play().then(() => {
       setAudioPlaying(true);
     }).catch((err) => {
@@ -280,10 +297,16 @@ const StenoTestEngine = () => {
   };
 
   const handleSpeedChange = (speed) => {
-    setAudioSpeed(speed);
-    if (audioRef.current) {
-      audioRef.current.playbackRate = speed / defaultSpeed;
+    const el = audioRef.current;
+    if (isAiAudio(chapter) && !selfAudioUrl && navigator.onLine && el && speed !== audioSpeed) {
+      // Another file: carry on from the same point of the dictation.
+      resumeRef.current = { frac: audioDuration ? el.currentTime / audioDuration : 0, play: audioPlaying };
+      el.pause();
+      setAudioPlaying(false);
+      setAudioEnded(false);
     }
+    setAudioSpeed(speed);
+    if (el) el.playbackRate = rateFor(speed);
   };
 
   const handleSkipOrClose = () => {
@@ -707,7 +730,7 @@ const StenoTestEngine = () => {
     <div className="steno-engine-layout">
       {/* ── Hidden native audio element ──────────────────────────────────── */}
       {audioUrl && (
-        <audio ref={audioRef} src={audioUrl} preload="metadata" />
+        <audio ref={audioRef} src={playSrc || undefined} preload="metadata" />
       )}
 
       {/* ══════════════════ PASSAGE TEXT / PDF MODAL ════════════════════════ */}

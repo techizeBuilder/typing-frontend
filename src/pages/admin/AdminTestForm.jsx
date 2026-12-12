@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import mammoth from 'mammoth';
 import {
-  BarChart3Icon, CheckCircle2Icon, ClipboardListIcon, EyeIcon, FileTextIcon, HeadphonesIcon, KeyboardIcon, LayersIcon, MicIcon, SaveIcon, UploadIcon,
+  BarChart3Icon, CheckCircle2Icon, SparklesIcon, ClipboardListIcon, EyeIcon, FileTextIcon, HeadphonesIcon, KeyboardIcon, LayersIcon, MicIcon, SaveIcon, UploadIcon,
 } from 'lucide-react';
 import { chapterService, examService } from '../../services/api';
 import { API_BASE_URL } from '../../config';
@@ -12,7 +12,7 @@ import { dictationDifficulty } from '../../features/exams/examData';
 import { useFontGroupSettings } from '../../features/fontGroups/fontGroups';
 import { urlParam } from '../../features/admin/urlParams';
 import {
-  NO_FOLDER, nextDictationNo, stenoFolders, FONT_GROUPS, LIVE, PRELOAD, blankChapter, chapterToForm, countStrokes, countWords, errorText, isStenoGroup, saveChapter,
+  NO_FOLDER, nextDictationNo, stenoFolders, FONT_GROUPS, LIVE, PRELOAD, TTS_VOICES, blankChapter, chapterToForm, countStrokes, countWords, errorText, isStenoGroup, saveChapter,
 } from '../../features/tests/testData';
 
 const inputCls = 'w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-[12.5px] text-navy-800 outline-none transition-colors duration-150 focus:border-primary';
@@ -47,6 +47,7 @@ export default function AdminTestForm() {
   const [audioFile, setAudioFile] = useState(null); // raw File object for steno
   const [loading, setLoading] = useState(!!sourceId);
   const [saving, setSaving] = useState(false);
+  const [step, setStep] = useState(''); // progress text for the slow AI audio step
   const [error, setError] = useState('');
 
   useEffect(() => {
@@ -164,10 +165,10 @@ export default function AdminTestForm() {
     if (isSteno && !folderName) { setError('Select Chapter / Dictation: choose a folder or create a new one.'); window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
     if (taken) { setError(`Dictation ${formData.chapter_no} already exists in ${folderName}. Use another number.`); window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
     if (!formData.content_text.trim()) { setError('Add the test content (type, paste or upload a file).'); return; }
-    setSaving(true);
+    setSaving(true); setStep('');
     try {
       const { no_folder: _ui, ...payload } = formData;
-      await saveChapter(payload, currentChapter, audioFile);
+      await saveChapter(payload, currentChapter, audioFile, setStep);
       if (another) {
         // Next dictation of the same folder: keep the setup, clear the content.
         const list = await chapterService.getChapters().catch(() => chapters);
@@ -181,10 +182,14 @@ export default function AdminTestForm() {
       }
       navigate('/admin/content', { state: { notice: editing ? `Saved test ${formData.chapter_no}.` : `Test ${formData.chapter_no} created.` } });
     } catch (err) {
-      setError('Error saving chapter: ' + errorText(err, 'failed'));
+      if (err.aiAudio) {
+        // The test itself was saved: carry on editing it, so a retry doesn't create a copy.
+        setError(err.message);
+        if (!editing && err.savedId) { setAudioFile(null); navigate(`/admin/content/${err.savedId}/edit`, { replace: true }); }
+      } else setError('Error saving chapter: ' + errorText(err, 'failed'));
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } finally {
-      setSaving(false);
+      setSaving(false); setStep('');
     }
   };
 
@@ -400,15 +405,45 @@ export default function AdminTestForm() {
                   </select>
                   <span className="mt-1 block text-[11px] text-slate-500">
                     Students will see three choices centred on this speed: <b>{(formData.steno_speed ?? 100) - 10}</b>, <b>{formData.steno_speed ?? 100} (default)</b> and <b>{(formData.steno_speed ?? 100) + 10}</b> WPM.
-                    The audio plays at normal speed for the default and is scaled for the ±10 options.
+                    {formData.audio_source === 'ai'
+                      ? ' The AI voice speaks at exactly the chosen speed — for other speeds it is re-paced (longer or shorter pauses), not sped up.'
+                      : ' The audio plays at normal speed for the default and is scaled for the ±10 options.'}
                   </span>
                 </label>
                 <div>
-                  <span className={labelCls}>🎙 Steno Audio Dictation (MP3 / WAV / OGG)</span>
+                  <span className={labelCls}>🎙 Dictation Audio Source</span>
+                  <div role="radiogroup" aria-label="Dictation audio source" className="mb-3 grid grid-cols-2 gap-2">
+                    {[['file', 'Upload Audio File', HeadphonesIcon], ['ai', 'AI Text to Speech', SparklesIcon]].map(([value, label, Icon]) => (
+                      <button key={value} type="button" role="radio" aria-checked={(formData.audio_source || 'file') === value}
+                        onClick={() => setFormData((f) => ({ ...f, audio_source: value }))}
+                        className={`flex items-center justify-center gap-1.5 rounded-md border px-3 py-2 text-[12px] font-semibold transition-colors duration-150 ${
+                          (formData.audio_source || 'file') === value ? 'border-primary bg-primary-50 text-primary' : 'border-slate-300 text-slate-600 hover:bg-slate-50'}`}>
+                        <Icon className="h-3.5 w-3.5" aria-hidden="true" /> {label}
+                      </button>
+                    ))}
+                  </div>
+                  {formData.audio_source === 'ai' ? <>
+                    <label className="block">
+                      <span className={labelCls}>AI Voice</span>
+                      <select value={formData.tts_voice || 'ash'} onChange={(e) => setFormData({ ...formData, tts_voice: e.target.value })} className={inputCls}>
+                        {TTS_VOICES.map((v) => <option key={v.id} value={v.id}>{v.label}</option>)}
+                      </select>
+                    </label>
+                    {currentChapter?.audio_source === 'ai' && currentChapter.audio_url &&
+                      <div className="mt-2 rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-[12px]">
+                        <b>Current AI audio ({currentChapter.steno_speed ?? 100} WPM):</b> <audio controls src={`${API_BASE_URL}${currentChapter.audio_url}`} className="mt-1 h-8 w-full" />
+                      </div>}
+                    <p className="mt-1.5 text-[11px] text-slate-500">
+                      On Save, an AI voice reads the passage above at exactly the default speed ({formData.steno_speed ?? 100} WPM). When a student picks a number of words or a from–to word range,
+                      only those words are spoken, and changing the Dictation Speed re-paces the voice to that speed. It is created again only if the text, speed or voice changes.
+                    </p>
+                    {formData.font_group === 'Steno Hindi' && formData.hindi_font_type !== 'Mangal' &&
+                      <p className="mt-1 text-[11px] text-amber-700">Kruti Dev / Remington text is converted to Unicode Hindi for the voice only; grading still uses the passage as typed.</p>}
+                  </> : <>
                   {/* Show existing audio if editing */}
                   {currentChapter?.audio_url && !audioFile &&
                     <div className="mb-2 rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-[12px]">
-                      <b>Current audio:</b> <audio controls src={`${API_BASE_URL}${currentChapter.audio_url}`} className="mt-1 h-8 w-full" />
+                      <b>Current audio{currentChapter.audio_source === 'ai' ? ' (AI voice — upload a file to replace it)' : ''}:</b> <audio controls src={`${API_BASE_URL}${currentChapter.audio_url}`} className="mt-1 h-8 w-full" />
                     </div>}
                   <label className="flex w-fit cursor-pointer items-center gap-1.5 rounded-md bg-primary px-3 py-1.5 text-[12px] font-semibold text-white hover:bg-primary-700">
                     <HeadphonesIcon className="h-3.5 w-3.5" aria-hidden="true" /> {currentChapter?.audio_url || audioFile ? 'Replace Audio' : 'Choose Audio'}
@@ -417,6 +452,7 @@ export default function AdminTestForm() {
                   {audioFile && <p className="mt-1.5 text-[12px] text-emerald-700">✔ Selected: {audioFile.name} ({(audioFile.size / 1024 / 1024).toFixed(2)} MB) — will upload on Save</p>}
                   {duplicateOf && !audioFile && <p className="mt-1.5 text-[11.5px] text-amber-700">Audio is not copied — choose the audio file for this test.</p>}
                   <p className="mt-1.5 text-[11px] text-slate-500">This audio will be played to the student during the steno test. Text above is used for grading only and is hidden from the student.</p>
+                  </>}
                 </div>
               </div>
             </Section>}
@@ -447,7 +483,7 @@ export default function AdminTestForm() {
             {!editing && <button type="button" onClick={() => { setFormData(blankChapter()); setAudioFile(null); setNewFolder(false); setNotice(''); }} className="rounded-md border border-slate-300 px-4 py-2 text-[12.5px] font-medium text-slate-600 hover:bg-slate-50">Reset</button>}
             {!editing && isSteno && <button type="submit" value="another" disabled={saving} className="rounded-md border border-primary px-4 py-2 text-[12.5px] font-semibold text-primary hover:bg-primary-50 disabled:opacity-60">Save & Add Another</button>}
             <button type="submit" disabled={saving} className="flex items-center gap-1.5 rounded-md bg-primary px-4 py-2 text-[12.5px] font-semibold text-white hover:bg-primary-700 disabled:opacity-60">
-              <SaveIcon className="h-4 w-4" aria-hidden="true" /> {saving ? 'Saving & Uploading...' : editing ? 'Save Changes' : 'Save & Create Test'}
+              <SaveIcon className="h-4 w-4" aria-hidden="true" /> {saving ? (step ? 'Creating AI audio…' : 'Saving & Uploading...') : editing ? 'Save Changes' : 'Save & Create Test'}
             </button>
           </div>
         </div>
