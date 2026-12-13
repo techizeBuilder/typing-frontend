@@ -102,7 +102,7 @@ export function StateIcon({ state, className = 'h-6 w-6', white = false }) {
 export function RegionChips({ states, value, onChange }) {
   const chips = [{ name: 'all', label: 'All Exam' }, ...states];
   return (
-    <div className="mt-3 flex flex-wrap gap-2.5" role="group" aria-label="Filter exams by region">
+    <div className="mt-3 grid grid-cols-3 gap-2 sm:flex sm:flex-wrap sm:gap-2.5" role="group" aria-label="Filter exams by region">
       {chips.map((p) => {
         const active = p.name === value;
         return (
@@ -111,9 +111,9 @@ export function RegionChips({ states, value, onChange }) {
             type="button"
             onClick={() => onChange(p.name)}
             aria-pressed={active}
-            className={`flex min-w-[170px] items-center justify-center gap-3 rounded-xl border px-5 py-2 text-[16px] font-medium transition-colors duration-150 ${
+            className={`flex min-w-0 flex-col items-center justify-center gap-1.5 rounded-xl border px-2 py-2 text-center text-[12.5px] font-medium sm:min-w-[170px] sm:flex-row sm:gap-3 sm:px-5 sm:text-[16px] transition-colors duration-150 ${
               active ? 'border-primary bg-primary text-white' : 'border-slate-200 bg-white text-navy-800 hover:border-primary hover:text-primary'}`}>
-            {p.label ? <LayoutGridIcon className="h-5 w-5" aria-hidden="true" /> : <StateIcon state={p} white={active} className="h-20 w-20" />}
+            {p.label ? <LayoutGridIcon className="h-5 w-5" aria-hidden="true" /> : <StateIcon state={p} white={active} className="h-14 w-14 sm:h-20 sm:w-20" />}
             {p.label || p.name}
           </button>
         );

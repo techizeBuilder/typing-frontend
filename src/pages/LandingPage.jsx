@@ -216,10 +216,10 @@ const LandingPage = () => {
       <header className="flex flex-wrap items-center gap-3 border-b border-slate-200 bg-white px-3 py-3 sm:gap-5 sm:px-6">
         <img src={LOGO_URL} alt="" className="h-11 w-11 rounded-full bg-white object-contain p-[2px] shadow-card" />
         <div className="min-w-0 flex-1">
-          <h1 className="truncate font-display text-[17px] font-bold leading-tight text-navy-800 sm:text-[22px]">
+          <h1 className="font-display text-[14px] font-bold leading-tight text-navy-800 sm:truncate sm:text-[22px]">
             {COLLEGE_NAME}
           </h1>
-          <p className="truncate text-[11px] font-medium text-primary sm:text-[12.5px]">{TAGLINE}</p>
+          <p className="text-[10.5px] font-medium leading-tight text-primary sm:truncate sm:text-[12.5px]">{TAGLINE}</p>
         </div>
         <Link
           to="/login"

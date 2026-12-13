@@ -153,3 +153,75 @@
   .steno-audio-modal { margin: 8px auto; }
   .steno-audio-modal .steno-modal-icon { display: none; }
 }
+
+/* ── Touch devices of any size (Android, iPhone, iPad; portrait and landscape) ── */
+@media (hover: none) and (pointer: coarse) {
+  /* iOS otherwise enlarges text when the phone is turned sideways. */
+  html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+  button, a, label, input, select { touch-action: manipulation; }
+
+  /* iOS zooms into any field under 16px. Typing boxes keep the student's A-/A+ size. */
+  .app-shell input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not(.s4-typing-input),
+  .app-shell select, .app-shell main textarea,
+  .nd input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]), .nd select { font-size: 16px !important; }
+
+  /* Keep content clear of the notch when held sideways. */
+  #root { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right); }
+}
+
+/* 100vh hides the bottom of a page behind the Safari / Chrome toolbar. */
+@supports (height: 100dvh) {
+  @media (hover: none) and (pointer: coarse) {
+    .h-screen, .test-engine-layout, .tcs-layout, .s2-layout, .s2-layout.s2-new, .s3new-layout, .s4-layout, .s6-layout,
+    .s1new-layout, .steno-engine-layout, .s2new-drawer { height: 100dvh !important; }
+    .min-h-screen { min-height: 100dvh; }
+  }
+}
+
+/* Clear the iPhone home indicator under the bottom buttons of test screens. */
+@media (hover: none) and (pointer: coarse) {
+  .tcs-layout, .s1new-layout, .s2-layout, .s4-layout, .s6-layout, .steno-engine-layout { box-sizing: border-box; padding-bottom: env(safe-area-inset-bottom); }
+  .s3new-layout { padding-bottom: max(16px, env(safe-area-inset-bottom)); }
+}
+
+/* Screen 7 on a narrow phone: passage above typing box, full width, whatever the admin chose. */
+@media (max-width: 600px) {
+  .inst-work { flex-direction: column !important; align-items: stretch !important; }
+  .inst-box { width: 100% !important; flex: none !important; }
+}
+
+/* Phone held sideways: the passage and the typing box must both fit. */
+@media (max-height: 500px) and (orientation: landscape) {
+  .inst-passage { height: 26vh !important; }
+  .inst-typing { height: 40vh !important; }
+
+  .s3new-layout { overflow-y: auto !important; }
+  .s3new-layout > .s3new-frame { flex: none !important; height: auto !important; }
+  .s3new-passage-card { flex: none !important; height: 120px; }
+  .s3new-input-card { flex: none !important; height: 120px; }
+}
+
+/* Steno test on a phone: compact header and banner so the typing box stays on screen. */
+@media (max-width: 600px) {
+  .steno-topbar { padding: 8px !important; gap: 6px !important; }
+  .steno-hidden-banner { flex-wrap: wrap; align-items: center; padding: 8px 12px; gap: 8px; }
+  .steno-hidden-banner p { display: none; }
+  .steno-hidden-banner .steno-replay-btn { margin-left: 0; }
+  .steno-main-content { overflow-y: auto !important; }
+  .steno-typing-section { flex: 1 0 auto !important; }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  .steno-sidebar { overflow-y: auto; min-height: 0; }
+  .steno-topbar { padding: 6px 10px !important; gap: 4px !important; }
+  .steno-hidden-banner { padding: 6px 10px; align-items: center; }
+  .steno-hidden-banner p { display: none; }
+  .steno-main-content { overflow-y: auto !important; padding: 8px !important; }
+  .steno-typing-section { flex-shrink: 0 !important; }
+}
+
+/* TCS screen on a very short phone: scroll rather than squash the typing box. */
+@media (max-height: 620px) and (orientation: portrait) {
+  .tcs-layout { overflow-y: auto !important; }
+  .tcs-layout > * { flex-shrink: 0; }
+  .tcs-content { flex: 0 0 400px !important; }
+}

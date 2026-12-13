@@ -271,22 +271,22 @@ export default function InstituteScreen({
   const boxStyle = (key) => ({ width: `${layout.widths[key]}%`, ...(sideBySide ? { flex: '0 1 auto' } : {}) });
 
   const work = (
-    <div ref={workRef} className={`flex min-w-0 flex-1 gap-3 ${sideBySide ? 'flex-row items-start' : 'flex-col items-center'}`}>
+    <div ref={workRef} className={`inst-work flex min-w-0 flex-1 gap-3 ${sideBySide ? 'flex-row items-start' : 'flex-col items-center'}`}>
       {showText &&
-        <div ref={passageRef} className="relative min-w-0" style={boxStyle('passage')}>
-          <div className="overflow-y-auto border p-4 leading-relaxed" style={{ height: `${layout.heights.passage}pt`, background: c.passageBg, borderColor: c.border, fontSize: fontSize ? `${fontSize}px` : undefined }}>
+        <div ref={passageRef} className="inst-box relative min-w-0" style={boxStyle('passage')}>
+          <div className="inst-passage overflow-y-auto border p-4 leading-relaxed" style={{ height: `${layout.heights.passage}pt`, background: c.passageBg, borderColor: c.border, fontSize: fontSize ? `${fontSize}px` : undefined }}>
             {passage}
           </div>
           {corner('passage')}
         </div>
       }
-      <div ref={typingRef} className="relative min-w-0" style={boxStyle('typing')}>
+      <div ref={typingRef} className="inst-box relative min-w-0" style={boxStyle('typing')}>
         <textarea
           {...textareaProps}
           inputMode={TYPING_INPUT_MODE}
           onKeyDown={onKeyDown}
           aria-label="Type here"
-          className="block w-full resize-none border p-4 leading-relaxed text-navy-800 outline-none"
+          className="inst-typing block w-full resize-none border p-4 leading-relaxed text-navy-800 outline-none"
           style={{ ...(textareaProps.style || {}), height: `${layout.heights.typing}pt`, background: c.typingBg, borderColor: c.border }} />
         {paused &&
           <div className="absolute inset-0 grid place-items-center bg-navy-900/70 text-center text-white">

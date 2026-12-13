@@ -200,7 +200,7 @@ export default function PlanPricing({ publicView = false }) {
           <div className="mx-auto mt-4 inline-flex flex-wrap justify-center gap-1 rounded-full border border-slate-200 bg-white p-1 shadow-card" role="tablist" aria-label="Plan category">
             {tabs.map((c) => (
               <button key={c.value} type="button" role="tab" aria-selected={activeTab?.value === c.value} onClick={() => setTab(c.value)}
-                className={`rounded-full px-4 py-2 text-[12.5px] font-semibold transition-colors duration-150 ${activeTab?.value === c.value ? 'bg-gradient-to-r from-primary to-violet-600 text-white shadow' : 'text-slate-500 hover:text-navy-800'}`}>
+                className={`rounded-full px-2.5 py-2 text-[12px] font-semibold sm:px-4 sm:text-[12.5px] transition-colors duration-150 ${activeTab?.value === c.value ? 'bg-gradient-to-r from-primary to-violet-600 text-white shadow' : 'text-slate-500 hover:text-navy-800'}`}>
                 {c.label}
               </button>
             ))}

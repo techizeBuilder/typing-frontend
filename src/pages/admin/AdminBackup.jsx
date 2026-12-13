@@ -150,7 +150,7 @@ export default function AdminBackup() {
           </div>}
       </section>
 
-      <div className="grid gap-4 xl:grid-cols-2">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-4 xl:grid-cols-2">
         <ScheduleCard schedule={{ enabled: data.schedule.enabled, time: data.schedule.time, keep: data.schedule.keep }} onSaved={load} />
         <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-card">
           <h3 className="mb-1 flex items-center gap-2 text-[13.5px] font-bold text-navy-800"><TerminalIcon className="h-4 w-4 text-primary" aria-hidden="true" /> How to Restore</h3>
@@ -159,7 +159,7 @@ export default function AdminBackup() {
             <li>Put the backup file in <code className="rounded bg-slate-100 px-1 font-mono text-[11px]">backend/private/backups</code> (backups made here are already there).</li>
             <li>Stop the backend so nobody changes data during the restore.</li>
             <li>In the <code className="rounded bg-slate-100 px-1 font-mono text-[11px]">backend</code> folder run (use <b>Restore command</b> above to copy it):<br />
-              <code className="mt-1 block rounded bg-navy-900 px-2 py-1.5 font-mono text-[11px] text-emerald-300">npm run backup:restore -- backup-….zip --confirm &lt;DB_DATABASE&gt;</code></li>
+              <code className="mt-1 block break-all rounded bg-navy-900 px-2 py-1.5 font-mono text-[11px] text-emerald-300">npm run backup:restore -- backup-….zip --confirm &lt;DB_DATABASE&gt;</code></li>
             <li>Start the backend again. Everyone has to sign in again.</li>
           </ol>
           <p className="mt-2 text-[11.5px] text-slate-500">A safety backup of the current data is taken automatically before restoring, and the database part runs as one transaction, so a failed restore changes nothing. Running the command without <code className="font-mono">--confirm</code> only shows what the backup contains.</p>
@@ -171,7 +171,7 @@ export default function AdminBackup() {
         Backups contain every account (including password hashes), results and uploaded files. Only admins can download them — store downloaded copies securely.
         Backups saved here are on the same server as the app, so download one regularly to keep a copy elsewhere.
       </p>
-      {data.folder && <p className="mt-2 flex items-center gap-1.5 text-[11px] text-slate-400"><AlertTriangleIcon className="h-3 w-3" aria-hidden="true" /> Server folder: {data.folder}</p>}
+      {data.folder && <p className="mt-2 flex items-center gap-1.5 text-[11px] text-slate-400"><AlertTriangleIcon className="h-3 w-3" aria-hidden="true" /> Server folder: <span className="min-w-0 break-all">{data.folder}</span></p>}
     </div>
   );
 }

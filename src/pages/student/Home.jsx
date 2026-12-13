@@ -121,7 +121,7 @@ export default function Home() {
     <div className="nd p-3 pb-20 sm:p-5 sm:pb-20">
       {/* Welcome */}
       <section className="mb-4 flex flex-wrap items-center gap-3 rounded-xl bg-gradient-to-r from-navy-800 to-primary p-5 text-white shadow-card">
-        <div className="min-w-0 flex-1">
+        <div className="min-w-[210px] flex-1">
           <h2 className="font-display text-[22px] font-bold leading-tight">Welcome, {username}!</h2>
           <p className="mt-0.5 text-[13px] text-white/85">Select your exam and start practicing</p>
         </div>
