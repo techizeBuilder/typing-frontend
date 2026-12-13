@@ -341,7 +341,7 @@ const AdminStudents = () => {
       </div>
 
       <section className="mb-4 rounded-xl border border-slate-200 bg-white shadow-card">
-        <div className="grid gap-2.5 border-b border-slate-100 p-3.5 sm:grid-cols-2 lg:grid-cols-[minmax(220px,1.4fr)_repeat(4,minmax(130px,1fr))_auto]">
+        <div className="grid gap-2.5 border-b border-slate-100 p-3.5 sm:grid-cols-2 xl:grid-cols-[minmax(220px,1.4fr)_repeat(4,minmax(130px,1fr))_auto]">
           <label className="block">
             <span className="mb-1.5 block text-[11.5px] font-semibold text-navy-800">Search</span>
             <span className="relative block">

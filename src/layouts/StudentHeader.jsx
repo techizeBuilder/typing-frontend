@@ -23,16 +23,16 @@ export function StudentHeader({ onMenuClick }) {
   const isDesktop = !!window.electronAPI;
 
   return (
-    <header className="nd flex flex-wrap items-center gap-3 border-b border-slate-200 bg-white px-3 py-3 sm:gap-6 sm:px-6">
+    <header className="nd app-bar flex flex-wrap items-center gap-3 border-b border-slate-200 bg-white px-3 py-3 sm:gap-6 sm:px-6">
       <button
         type="button"
         aria-label="Open navigation"
         onClick={onMenuClick}
-        className="rounded p-1.5 text-navy-800 hover:bg-slate-100 lg:hidden">
+        className="app-menu rounded p-1.5 text-navy-800 hover:bg-slate-100 lg:hidden">
         <MenuIcon className="h-5 w-5" />
       </button>
 
-      <div className="min-w-0">
+      <div className="app-title min-w-0">
         <h1 className="truncate font-display text-[17px] font-bold leading-tight text-navy-800 sm:text-[22px]">
           {COLLEGE_NAME}
         </h1>

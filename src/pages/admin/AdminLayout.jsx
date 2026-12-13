@@ -4,6 +4,8 @@ import {
   BellIcon, ChevronDownIcon, CornerDownLeftIcon, LogOutIcon, MenuIcon, MessageSquareIcon, RepeatIcon, SearchIcon, SettingsIcon, UserIcon, ZapIcon,
 } from 'lucide-react';
 import { AdminSidebar } from '../../layouts/AdminSidebar';
+import { AdminTabBar } from '../../layouts/MobileTabBar';
+import { useCardTables } from '../../layouts/useCardTables';
 import { adminNav, getSessionUser, isItemActive } from '../../layouts/navigation';
 import NotFoundPage from '../../components/NotFoundPage';
 import { adminSummaryService, authService } from '../../services/api';
@@ -212,18 +214,20 @@ const AdminLayout = () => {
     return (perm) => isAdmin || perms.includes(perm);
   }, [isAdmin, permKey]);
   const summary = useAdminSummary();
+  const mainRef = useRef(null);
+  useCardTables(mainRef);
 
   return (
-    <div className="flex h-screen w-full bg-canvas">
+    <div className="app-shell flex h-screen w-full bg-canvas">
       <AdminSidebar mobileOpen={mobileOpen} onClose={() => setMobileOpen(false)} />
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="nd flex flex-wrap items-center gap-3 border-b border-slate-200 bg-white px-3 py-2.5 sm:gap-4 sm:px-5">
+        <header className="nd app-bar flex flex-wrap items-center gap-3 border-b border-slate-200 bg-white px-3 py-2.5 sm:gap-4 sm:px-5">
           <button
             type="button"
             aria-label="Toggle navigation"
             onClick={() => setMobileOpen(true)}
-            className="rounded p-1.5 text-slate-600 transition-colors duration-150 hover:bg-slate-100 lg:hidden">
+            className="app-menu rounded p-1.5 text-slate-600 transition-colors duration-150 hover:bg-slate-100 lg:hidden">
             <MenuIcon className="h-5 w-5" />
           </button>
 
@@ -249,12 +253,13 @@ const AdminLayout = () => {
           </div>
         </header>
 
-        <main className="admin-v2 scroll-thin relative min-h-0 flex-1 overflow-y-auto overflow-x-hidden p-3 sm:p-5 lg:p-8">
+        <main ref={mainRef} className="admin-v2 scroll-thin relative min-h-0 flex-1 overflow-y-auto overflow-x-hidden p-3 sm:p-5 lg:p-8">
           {/* Keyed by the URL so sidebar sub-links (?new=1, ?search=…) re-open the page in that state. */}
           <div key={pathname + search}>
             {blocked ? <NotFoundPage kind="noAccess" inAdmin /> : <Outlet />}
           </div>
         </main>
+        <AdminTabBar onMenu={() => setMobileOpen(true)} />
       </div>
     </div>
   );

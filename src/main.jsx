@@ -6,6 +6,8 @@ import './index.css'
 // used by admin pages and MyResults, not only the auth screens.
 import './pages/AuthScreens.css'
 import App from './App.jsx'
+// Last, so the phone rules win over page CSS.
+import './styles/mobile.css'
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>

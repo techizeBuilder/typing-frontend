@@ -10,7 +10,7 @@ export function StatCard({
   accentBar,
 }) {
   return (
-    <div className="flex h-full flex-col rounded-xl border border-slate-200 bg-white p-4 shadow-card">
+    <div className="app-stat flex h-full flex-col rounded-xl border border-slate-200 bg-white p-4 shadow-card">
       <div className="flex items-start gap-3">
         <span
           className="grid h-10 w-10 shrink-0 place-items-center rounded-lg text-white"

@@ -89,7 +89,7 @@ export default function AdminReviews() {
               {visible.map((r) => (
                 <li key={r.id} className="flex flex-wrap gap-4 p-4">
                   <ReviewAvatar name={r.student?.name} photoUrl={r.photo_url} />
-                  <div className="min-w-0 flex-1">
+                  <div className="min-w-0 flex-1 basis-[200px]">
                     <div className="flex flex-wrap items-center gap-2">
                       <p className="font-semibold text-navy-800">{r.student?.name || 'Unknown student'}</p>
                       <span className="text-[11.5px] text-slate-400">{r.student?.user_id}</span>
@@ -101,7 +101,7 @@ export default function AdminReviews() {
                     </p>
                     <p className="mt-1.5 whitespace-pre-wrap text-[13px] leading-relaxed text-slate-700">{r.message}</p>
                   </div>
-                  <div className="flex shrink-0 items-start gap-2">
+                  <div className="flex w-full shrink-0 items-start justify-end gap-2 sm:w-auto">
                     {r.status !== 'Approved' &&
                       <button type="button" disabled={busyId === r.id} onClick={() => act(r.id, () => reviewService.setStatus(r.id, 'Approved'))}
                         className="inline-flex items-center gap-1 rounded-md bg-success px-3 py-1.5 text-[12px] font-semibold text-white hover:bg-[#146c43] disabled:opacity-50">
