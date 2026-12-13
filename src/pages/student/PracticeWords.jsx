@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { ArrowLeftIcon, CheckCircle2Icon, KeyboardIcon, TargetIcon, RotateCcwIcon, SkipForwardIcon } from 'lucide-react';
 import { Panel } from '../../ui/Pill';
+import { TYPING_INPUT_MODE } from '../../utils/typingKeyboard';
 
 const REPS_TARGET = 3;
 const MAX_WORDS = 40;
@@ -168,6 +169,7 @@ export default function PracticeWords() {
               <p className="mt-2 break-words font-display text-[38px] font-extrabold tracking-wide text-navy-800" style={fontStyle}>{currentWord}</p>
               <form onSubmit={handleSubmit} className="mt-4">
                 <input
+                  inputMode={TYPING_INPUT_MODE}
                   type="text"
                   value={input}
                   onChange={handleChange}

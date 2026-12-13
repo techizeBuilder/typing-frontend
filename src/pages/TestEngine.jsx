@@ -10,6 +10,7 @@ import { API_BASE_URL } from '../config';
 import { detectRepeatedSequences } from '../utils/repeatDetection';
 import './TestEngine.css';
 import { timingOf } from '../features/results/resultTiming';
+import { TYPING_INPUT_MODE } from '../utils/typingKeyboard';
 
 
 
@@ -1220,6 +1221,7 @@ const TestEngine = () => {
   if (screenType === 'Screen-5') {
     const tcsTextarea = (
       <textarea
+        inputMode={TYPING_INPUT_MODE}
         ref={tcsTextareaRef}
         className="typing-input"
         style={{ fontFamily: hindiFontFamily, width: '100%', height: '100%', boxSizing: 'border-box', fontSize: `${settings.fontSize}px` }}
@@ -1428,6 +1430,7 @@ const TestEngine = () => {
 
     const s2Textarea = (
       <textarea
+        inputMode={TYPING_INPUT_MODE}
         className="s2-typing-input"
         style={{ fontFamily: hindiFontFamily, fontSize: `${settings.fontSize}px` }}
         autoFocus
@@ -1591,6 +1594,7 @@ const TestEngine = () => {
 
     const s1Textarea = (
       <textarea
+        inputMode={TYPING_INPUT_MODE}
         className="s1new-typing-input"
         style={{ fontFamily: hindiFontFamily, fontSize: `${settings.fontSize}px` }}
         autoFocus
@@ -1749,6 +1753,7 @@ const TestEngine = () => {
 
     const s3Textarea = (
       <textarea
+        inputMode={TYPING_INPUT_MODE}
         className="s3new-typing-input"
         style={{ fontFamily: s3FontFamily, fontSize: `${settings.fontSize}px` }}
         autoFocus
@@ -1929,6 +1934,7 @@ const TestEngine = () => {
         {/* ── Full-height Typing Area ── */}
         <div className="s6-input-wrap">
           <textarea
+            inputMode={TYPING_INPUT_MODE}
             className="s6-typing-input"
             style={{ fontFamily: hindiFontFamily, fontSize: `${settings.fontSize}px` }}
             autoFocus
@@ -2087,6 +2093,7 @@ const TestEngine = () => {
           <div className="s4-input-row">
             <div className="s4-input-col">
               <input
+                inputMode={TYPING_INPUT_MODE}
                 ref={s4InputRef}
                 className="s4-typing-input"
                 style={{ fontSize: `${settings.fontSize}px`, fontFamily: hindiFontFamily }}
@@ -2225,6 +2232,7 @@ const TestEngine = () => {
 
           <div className="input-container" style={{ fontSize: `${settings.fontSize}px`, flex: settings.paperMode ? '1' : undefined }}>
             <textarea
+              inputMode={TYPING_INPUT_MODE}
               className="typing-input"
               style={{ fontFamily: hindiFontFamily, fontSize: `${settings.fontSize}px` }}
               autoFocus

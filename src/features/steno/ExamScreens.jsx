@@ -2,6 +2,7 @@
 // They only render: StenoTestEngine owns the typed text, timer and grading and
 // passes them in, so every interface is scored by the same engine code.
 import { createContext, useContext, useEffect, useState } from 'react';
+import { TYPING_INPUT_MODE } from '../../utils/typingKeyboard';
 import {
   AlertTriangleIcon,
   ArrowRightIcon,
@@ -91,6 +92,7 @@ function Transcript({ ctx, className, placeholder = 'Start typing...' }) {
   const inputRef = useContext(InputRefContext);
   return (
     <textarea
+      inputMode={TYPING_INPUT_MODE}
       ref={inputRef}
       value={ctx.typed}
       onChange={ctx.onType}

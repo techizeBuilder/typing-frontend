@@ -9,6 +9,7 @@
 import { useRef, useState } from 'react';
 import { ClockIcon, EyeIcon, EyeOffIcon, MaximizeIcon, MinimizeIcon, PauseIcon, PlayIcon, SendIcon, UserCircle2Icon } from 'lucide-react';
 import { HEADER_SLOTS, HEIGHT_LIMITS, LAYOUT_POSITIONS, SIDE_SLOTS, WIDTH_LIMITS, playKeyClick } from './screenLayout';
+import { TYPING_INPUT_MODE } from '../../utils/typingKeyboard';
 
 const TEXT_KEYS = ['title', 'examName', 'mainTitle', 'instruction'];
 const clamp = (v, [min, max]) => Math.max(min, Math.min(max, Math.round(v)));
@@ -282,6 +283,7 @@ export default function InstituteScreen({
       <div ref={typingRef} className="relative min-w-0" style={boxStyle('typing')}>
         <textarea
           {...textareaProps}
+          inputMode={TYPING_INPUT_MODE}
           onKeyDown={onKeyDown}
           aria-label="Type here"
           className="block w-full resize-none border p-4 leading-relaxed text-navy-800 outline-none"

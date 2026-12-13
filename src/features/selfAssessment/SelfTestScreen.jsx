@@ -4,6 +4,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ChevronLeftIcon, InfoIcon, MaximizeIcon, MinusIcon, PlusIcon, SettingsIcon, UserCircle2Icon, Volume2Icon, VolumeXIcon, XIcon } from 'lucide-react';
 import { InstructionsBody } from './ExamFlow';
+import { TYPING_INPUT_MODE } from '../../utils/typingKeyboard';
 
 const MOCK_PASSAGE = 'The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog.';
 const MOCK_SECONDS = 120;
@@ -118,6 +119,7 @@ export default function SelfTestScreen({
             <>
               <div className="min-h-0 flex-1 overflow-y-auto rounded-md border border-slate-300 p-3 leading-relaxed text-navy-800" style={{ fontSize: passageFontSize }}>{MOCK_PASSAGE}</div>
               <textarea
+                inputMode={TYPING_INPUT_MODE}
                 aria-label="Mock typing box"
                 value={mockTyped}
                 onChange={(e) => { click(); setMockTyped(e.target.value); }}
@@ -131,6 +133,7 @@ export default function SelfTestScreen({
               <div data-testid="self-passage" className="min-h-0 flex-1 overflow-y-auto rounded-md border border-slate-300 p-3 leading-relaxed" style={{ fontSize: passageFontSize, fontFamily: isHindi ? undefined : fontFamily }}>{passage}</div>
               <textarea
                 {...textareaProps}
+                inputMode={TYPING_INPUT_MODE}
                 aria-label="Typing box"
                 onKeyDown={actualKeyDown}
                 placeholder="Start typing here..."

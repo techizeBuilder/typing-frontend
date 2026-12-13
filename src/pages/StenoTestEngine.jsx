@@ -13,6 +13,7 @@ import { chapterAudioUrl, isAiAudio } from '../features/exams/examData';
 import { stenoMarkup } from '../features/results/stenoAlign';
 import './StenoTestEngine.css';
 import { timingOf } from '../features/results/resultTiming';
+import { TYPING_INPUT_MODE } from '../utils/typingKeyboard';
 
 // ─── Steno error-classification helpers (module-level, pure functions) ────────
 const _lev = (a, b) => {
@@ -960,6 +961,7 @@ const StenoTestEngine = () => {
           {/* Blank typing area */}
           <div className="steno-input-wrapper">
             <textarea
+              inputMode={TYPING_INPUT_MODE}
               ref={textareaRef}
               className="steno-typing-input"
               value={typedText}
