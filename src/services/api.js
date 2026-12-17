@@ -245,7 +245,7 @@ export const authService = {
     // Tell the server first, so a Single Device student can log in elsewhere.
     // The token is passed here because it is cleared before the request is sent.
     const token = localStorage.getItem('token');
-    if (token) api.post('/auth/logout', null, { headers: { Authorization: `Bearer ${token}` } }).catch(() => {});
+    if (token) api.post('/auth/logout', {}, { headers: { Authorization: `Bearer ${token}` } }).catch(() => {});
     localStorage.removeItem('token');
     localStorage.removeItem('username');
     localStorage.removeItem('validity_end');
