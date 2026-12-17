@@ -9,14 +9,14 @@ import { ALL_CATEGORIES, buildCreatePayload, blankStudent, errorText } from './s
 
 const COLUMNS = [
   ['Name', 'name', true], ['Mobile', 'phone', true], ['Password', 'password_hash', true], ['Login ID', 'user_id'],
-  ['Father Name', 'fathers_name'], ['Roll No', 'roll_no'], ['Email', 'email'], ['Guardian Mobile', 'guardian_phone'],
+  ['Father Name', 'fathers_name'], ['Roll No', 'roll_no'], ['Login Type', 'login_type'], ['Email', 'email'], ['Guardian Mobile', 'guardian_phone'],
   ['Address', 'address'], ['City', 'city'], ['State', 'state'], ['Pin Code', 'pin_code'],
   ['Course', 'course'], ['Status', 'status'], ['Validity End', 'validity_end'], ['Fees Amount', 'fees_amount'], ['Remarks', 'remarks'],
 ];
 const ALIASES = {
   name: ['name', 'student name', 'full name'], phone: ['mobile', 'phone', 'mobile number', 'phone number'], password_hash: ['password'],
   user_id: ['login id', 'username', 'user id', 'login'], fathers_name: ['father name', "father's name", 'fathers name', 'guardian name'],
-  roll_no: ['roll no', 'roll number', 'roll no.'], email: ['email', 'email id'], guardian_phone: ['guardian mobile', 'parent mobile'],
+  roll_no: ['roll no', 'roll number', 'roll no.'], login_type: ['login type'], email: ['email', 'email id'], guardian_phone: ['guardian mobile', 'parent mobile'],
   address: ['address'], city: ['city'], state: ['state'], pin_code: ['pin code', 'pincode', 'pin'], course: ['course', 'course / type', 'category'],
   status: ['status'], validity_end: ['validity end', 'validity', 'valid till'], fees_amount: ['fees amount', 'fees', 'fee'], remarks: ['remarks', 'note'],
 };
@@ -24,6 +24,9 @@ const COURSE_ALIASES = {
   'typing english': 'Typing English', 'english typing': 'Typing English', 'typing hindi': 'Typing Hindi', 'hindi typing': 'Typing Hindi',
   'steno english': 'Steno English', 'english steno': 'Steno English', 'steno hindi': 'Steno Hindi', 'hindi steno': 'Steno Hindi',
 };
+// Blank means Multiple, the same default as the Add Student form. The "… Device"
+// spellings are what the student list export writes.
+const LOGIN_TYPES = { '': 'Multiple', single: 'Single', 'single device': 'Single', multiple: 'Multiple', 'multiple device': 'Multiple' };
 const norm = (h) => String(h || '').trim().toLowerCase().replace(/\s+/g, ' ');
 
 const toDate = (v) => {
@@ -40,7 +43,7 @@ const toDate = (v) => {
 function downloadTemplate() {
   const ws = XLSX.utils.aoa_to_sheet([
     COLUMNS.map(([h]) => h),
-    ['Aman Kumar', '9876543210', 'aman@123', '', 'Rakesh Kumar', 'STU0001', 'aman@example.com', '9876500000', '12 MG Road', 'Jaipur', 'Rajasthan', '302001', 'Typing English, Typing Hindi', 'Active', '2027-03-31', '1500', ''],
+    ['Aman Kumar', '9876543210', 'aman@123', '', 'Rakesh Kumar', 'STU0001', 'Multiple', 'aman@example.com', '9876500000', '12 MG Road', 'Jaipur', 'Rajasthan', '302001', 'Typing English, Typing Hindi', 'Active', '2027-03-31', '1500', ''],
   ]);
   ws['!cols'] = COLUMNS.map(([h]) => ({ wch: Math.max(12, h.length + 2) }));
   const wb = XLSX.utils.book_new();
@@ -78,8 +81,11 @@ function parseRows(rows, existing) {
     const validity = toDate(raw[Object.keys(raw).find((h) => ALIASES.validity_end.includes(norm(h)))] ?? data.validity_end);
     if (validity === null) errors.push('Validity End must be a date (YYYY-MM-DD or DD/MM/YYYY)');
     if (data.fees_amount && Number.isNaN(Number(data.fees_amount))) errors.push('Fees Amount must be a number');
+    const loginType = LOGIN_TYPES[norm(data.login_type)];
+    if (!loginType) errors.push('Login Type must be Single or Multiple');
     const form = {
       ...blankStudent(), ...data, phone, user_id: data.user_id, status: status || 'Active', validity_end: validity || '',
+      login_type: loginType || 'Multiple',
       selectedCategories: [...new Set(courses.filter(Boolean))],
     };
     delete form.course;
@@ -137,7 +143,7 @@ export function StudentImportModal({ existing, onClose, onDone }) {
           <ol className="mb-4 grid gap-3 sm:grid-cols-3">
             <li className="rounded-lg border border-slate-200 p-3 text-[12px] text-slate-600">
               <b className="mb-1 block text-navy-800">1. Get the template</b>
-              Required: Name, Mobile, Password. Course can list several, separated by commas.
+              Required: Name, Mobile, Password. Course can list several, separated by commas. Login Type is Single or Multiple (blank = Multiple).
               <button type="button" onClick={downloadTemplate} className="mt-2 flex items-center gap-1.5 rounded-md border border-emerald-300 px-2.5 py-1.5 text-[11.5px] font-medium text-emerald-700 hover:bg-emerald-50">
                 <DownloadIcon className="h-3.5 w-3.5" aria-hidden="true" /> Download Template
               </button>
@@ -175,9 +181,9 @@ export function StudentImportModal({ existing, onClose, onDone }) {
                 {rows.length - valid.length > 0 && <> · <b className="text-danger">{rows.length - valid.length} with problems</b></>}
               </p>
               <div className="overflow-x-auto rounded-lg border border-slate-200">
-                <table className="w-full min-w-[720px] text-left text-[11.5px]">
+                <table className="w-full min-w-[880px] text-left text-[11.5px]">
                   <thead className="bg-slate-50 font-semibold text-slate-600">
-                    <tr>{['Row', 'Name', 'Mobile', 'Login ID', 'Course', 'Status', 'Check'].map((h) => <th key={h} scope="col" className="px-3 py-2">{h}</th>)}</tr>
+                    <tr>{['Row', 'Name', 'Mobile', 'Login ID', 'Roll No', 'Login Type', 'Course', 'Status', 'Check'].map((h) => <th key={h} scope="col" className="px-3 py-2">{h}</th>)}</tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
                     {rows.slice(0, 300).map((r) => (
@@ -186,6 +192,8 @@ export function StudentImportModal({ existing, onClose, onDone }) {
                         <td className="px-3 py-1.5 font-medium text-navy-800">{r.data.name || '—'}</td>
                         <td className="px-3 py-1.5">{r.data.phone || '—'}</td>
                         <td className="px-3 py-1.5 font-mono">{r.payload.user_id || '—'}</td>
+                        <td className="px-3 py-1.5">{r.payload.roll_no || '—'}</td>
+                        <td className="px-3 py-1.5">{r.payload.login_type}</td>
                         <td className="px-3 py-1.5">{r.payload.category}</td>
                         <td className="px-3 py-1.5">{r.payload.status}</td>
                         <td className="px-3 py-1.5">{r.errors.length ? <span className="text-danger">{r.errors.join('; ')}</span> : <span className="text-emerald-700">OK</span>}</td>

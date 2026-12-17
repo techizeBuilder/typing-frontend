@@ -52,7 +52,7 @@ function DevicePanel({ student, wasSingle, onReset, resetting, message }) {
             <RotateCcwIcon className="h-3.5 w-3.5" aria-hidden="true" /> {resetting ? 'Resetting…' : 'Reset Device'}
           </button>
         </div> :
-        <span>No device registered yet — the first device the student logs in on will be registered. Other devices are refused until you reset it here.</span>}
+        <span>No device registered yet — the device the student logs in on is registered until they log out. Other devices are refused meanwhile; reset it here if they cannot log out.</span>}
       {message && <p role="status" className="mt-1.5 font-semibold text-emerald-700">{message}</p>}
     </div>
   );
@@ -275,8 +275,8 @@ export default function AdminStudentForm() {
           <Card icon={KeyRoundIcon} title="Test Limits">
             <div className="grid gap-3.5 sm:grid-cols-3">
               <Field label="Live Tests / Day" hint="Empty = default 1"><input type="number" min="0" value={form.live_tests_limit} onChange={set('live_tests_limit')} className={inputCls} /></Field>
-              <Field label="Pre-load Tests" hint="Empty = default 10"><input type="number" min="0" value={form.preload_tests_limit} onChange={set('preload_tests_limit')} className={inputCls} /></Field>
-              <Field label="Steno Tests" hint="Empty = default 10"><input type="number" min="0" value={form.steno_tests_limit} onChange={set('steno_tests_limit')} className={inputCls} /></Field>
+              <Field label="Pre-load Tests" hint={editing ? 'Empty = default 10' : 'Empty = 5'}><input type="number" min="0" value={form.preload_tests_limit} onChange={set('preload_tests_limit')} className={inputCls} /></Field>
+              <Field label="Steno Tests" hint={editing ? 'Empty = default 10' : 'Empty = 5'}><input type="number" min="0" value={form.steno_tests_limit} onChange={set('steno_tests_limit')} className={inputCls} /></Field>
             </div>
           </Card>
         </div>
