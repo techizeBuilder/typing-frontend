@@ -1,10 +1,11 @@
-import { Navigate, Outlet } from 'react-router-dom';
+import { Navigate, Outlet, useLocation } from 'react-router-dom';
 import { clearSessionStorage } from '../services/device';
 import { useState, useEffect } from 'react';
 
 const ProtectedRoute = () => {
   const [isValidating, setIsValidating] = useState(true);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const { pathname } = useLocation();
 
   useEffect(() => {
     const validateToken = () => {
@@ -103,6 +104,11 @@ const ProtectedRoute = () => {
         </button>
       </div>
     );
+  }
+
+  // A student whose validity has ended can only use the plan page, to renew.
+  if (localStorage.getItem('role') === 'Student' && localStorage.getItem('premium_expired') === 'true' && pathname !== '/plan-pricing') {
+    return <Navigate to="/plan-pricing" replace />;
   }
 
   console.log('ProtectedRoute: Rendering protected content');

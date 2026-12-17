@@ -25,7 +25,7 @@ const FAQS = [
   ['How do I buy a plan?', 'Choose a plan and tap "Buy Now" to send a request. Pay the institute using the details shown, and they will activate your plan — usually the same day.'],
   ['When does my plan start?', 'From the day it is activated. If you still have days left, the new plan starts the day after your current validity ends, so you never lose days.'],
   ['What does a plan unlock?', 'Your account stays active until the end date shown, with the tests and premium PDF magazines included in the plan.'],
-  ['My validity has ended and I cannot sign in to use tests. What now?', 'Contact the institute using the phone or WhatsApp number on this page. Your plan can be renewed straight away.'],
+  ['My validity has ended. What now?', 'Sign in and buy a plan on this page. Your tests open again once the institute has verified your payment.'],
 ];
 
 function BuyModal({ plan, contact, referral, onClose, onSent }) {
@@ -158,7 +158,12 @@ export default function PlanPricing({ publicView = false }) {
   const [error, setError] = useState('');
   const [openFaq, setOpenFaq] = useState(0);
 
-  const loadMine = () => planService.mine().then(setMine).catch(() => setMine(null));
+  const loadMine = () => planService.mine().then((data) => {
+    setMine(data);
+    // Renewed since login: open the rest of the app again.
+    const remaining = daysLeft(data?.validity_end);
+    if (remaining !== null && remaining >= 0) localStorage.setItem('premium_expired', 'false');
+  }).catch(() => setMine(null));
   useEffect(() => {
     planService.list().then(setPlans).catch((err) => { setPlans([]); setError(errorMessage(err, 'Could not load plans. Check your internet connection.')); });
     settingService.getAll()
@@ -212,6 +217,11 @@ export default function PlanPricing({ publicView = false }) {
           </div>
         </section>
       }
+
+      {!publicView && mine && left !== null && left < 0 &&
+        <p role="alert" className="mb-4 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-[12.5px] font-semibold text-amber-900">
+          Your validity ended on {fmtDate(mine.validity_end)}. Buy a plan to use your tests again; the rest of the app opens once the institute verifies your payment.
+        </p>}
 
       {notice && <p role="status" className="mb-4 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-[12.5px] text-emerald-700">{notice}</p>}
       {error && <p role="alert" className="mb-4 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-[12.5px] text-danger">{error}</p>}

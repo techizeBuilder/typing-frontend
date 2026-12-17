@@ -104,6 +104,12 @@ api.interceptors.response.use(
       }
     }
 
+    // Validity ended: the student stays signed in, but only the plan page works.
+    if (error.response?.status === 403 && error.response.data?.code === 'PLAN_EXPIRED') {
+      localStorage.setItem('premium_expired', 'true');
+      if (!window.location.hash.startsWith('#/plan-pricing')) window.location.hash = '#/plan-pricing';
+    }
+
     if (error.response && error.response.status === 401) {
       const msg = error.response.data?.message || '';
       if (msg === 'Unauthorized' || msg.includes('inactive') || msg.includes('User not found')) {
