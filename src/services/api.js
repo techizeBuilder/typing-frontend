@@ -157,6 +157,8 @@ export const authService = {
       if (response.data.success && response.data.access_token) {
         localStorage.setItem('token', response.data.access_token);
         localStorage.setItem('username', username);
+        // Never keep the previous student's details on a shared computer.
+        ['name', 'roll_no', 'user_id'].forEach((k) => localStorage.removeItem(k));
 
         if (response.data.user) {
           localStorage.setItem('role', response.data.user.role);
@@ -254,6 +256,7 @@ export const authService = {
     localStorage.removeItem('userId');
     localStorage.removeItem('permissions');
     localStorage.removeItem('moduleType');
+    ['name', 'roll_no', 'user_id'].forEach((k) => localStorage.removeItem(k));
   },
 };
 
@@ -601,6 +604,12 @@ export const settingService = {
     const res = await api.post('/settings/institute-logo', data);
     return res.data;
   },
+  // Image of a home page banner; the URL is saved with the list in landing_banners.
+  uploadBannerImage: async (file) => {
+    const data = new FormData();
+    data.append('image', file);
+    return (await api.post('/settings/banner-image', data)).data;
+  },
   // Logo of a state (States & Logos page); the URL is saved with the list in exam_states.
   uploadStateLogo: async (file) => {
     const data = new FormData();
@@ -747,6 +756,7 @@ export const reviewService = {
     const res = await api.post('/reviews/mine', data);
     return res.data;
   },
+  add: async (review) => (await api.post('/reviews', review)).data,
   getAll: async () => {
     const res = await api.get('/reviews');
     return res.data;

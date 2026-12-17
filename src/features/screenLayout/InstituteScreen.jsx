@@ -11,6 +11,10 @@ import { ClockIcon, EyeIcon, EyeOffIcon, MaximizeIcon, MinimizeIcon, PauseIcon, 
 import { HEADER_SLOTS, HEIGHT_LIMITS, LAYOUT_POSITIONS, SIDE_SLOTS, WIDTH_LIMITS, playKeyClick } from './screenLayout';
 import { TYPING_INPUT_MODE } from '../../utils/typingKeyboard';
 
+// The exam logo and candidate photo grow with the screen (phone → tablet → PC).
+const LOGO_SIZE = 'h-[clamp(48px,6vw,88px)] w-[clamp(48px,6vw,88px)]';
+const SIDE_PHOTO_SIZE = 'h-[clamp(80px,10vw,144px)] w-[clamp(80px,10vw,144px)]';
+
 const TEXT_KEYS = ['title', 'examName', 'mainTitle', 'instruction'];
 const clamp = (v, [min, max]) => Math.max(min, Math.min(max, Math.round(v)));
 const alignOf = (slot) => (slot.includes('Left') ? 'left' : slot.includes('Right') ? 'right' : 'center');
@@ -32,13 +36,13 @@ function DragHandle({ onDrag, onStart, className, title }) {
 }
 
 // The exam's logo: the first image that loads, else its initials (previews: "LOGO").
-function ScreenLogo({ srcs, text, style }) {
+function ScreenLogo({ srcs, text }) {
   const [failed, setFailed] = useState([]);
   const src = srcs.find((s) => !failed.includes(s));
   if (src) {
-    return <img src={src} alt="Exam logo" onError={() => setFailed((f) => [...f, src])} className="h-10 w-10 shrink-0 rounded-full bg-white object-contain p-[2px]" style={style} />;
+    return <img src={src} alt="Exam logo" onError={() => setFailed((f) => [...f, src])} className={`${LOGO_SIZE} shrink-0 rounded-full bg-white object-contain p-[2px]`} />;
   }
-  return <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-white text-[10px] font-bold text-slate-500" style={style}>{text}</span>;
+  return <span className={`grid ${LOGO_SIZE} shrink-0 place-items-center rounded-full bg-white text-[12px] font-bold text-slate-500`}>{text}</span>;
 }
 
 // Candidate photo, or the person icon when there is none (or it cannot load).
@@ -135,7 +139,7 @@ export default function InstituteScreen({
       return (
         <div key="candidate" aria-label="Candidate details" className="inline-flex min-w-0 items-center gap-2">
           {layout.candidate.photo &&
-            <CandidatePhoto src={candidate.photo} boxCls="h-10 w-10 bg-white/20" iconCls="h-7 w-7" />}
+            <CandidatePhoto src={candidate.photo} boxCls={`${LOGO_SIZE} bg-white/20`} iconCls="h-3/4 w-3/4" />}
           <dl className="min-w-0 text-left text-[12px] leading-snug">{lines}</dl>
         </div>
       );
@@ -146,8 +150,8 @@ export default function InstituteScreen({
         className={`border bg-white p-4 text-navy-800 ${side ? 'h-fit w-full shrink-0 text-center lg:w-[var(--cw)]' : 'flex w-full flex-wrap items-center gap-4'}`}
         style={{ borderColor: c.border, '--cw': preview ? `min(${layout.widths.candidate}px, 32%)` : `${layout.widths.candidate}px`, ...(side && preview ? { width: 'var(--cw)' } : {}) }}>
         {layout.candidate.photo &&
-          <CandidatePhoto src={candidate.photo} boxCls={`h-16 w-16 bg-slate-100 text-slate-400 ${side ? 'mx-auto mb-2' : ''}`} iconCls="h-9 w-9" />}
-        <dl className={`text-left text-[12px] ${side ? 'space-y-1' : 'flex flex-wrap gap-x-6 gap-y-1'}`}>{lines}</dl>
+          <CandidatePhoto src={candidate.photo} boxCls={`${SIDE_PHOTO_SIZE} bg-slate-100 text-slate-400 ${side ? 'mx-auto mb-2' : ''}`} iconCls="h-3/5 w-3/5" />}
+        <dl className={`text-left text-[clamp(12px,1vw,15px)] ${side ? 'space-y-1' : 'flex flex-wrap gap-x-6 gap-y-1'}`}>{lines}</dl>
       </aside>
     );
   };
@@ -155,7 +159,7 @@ export default function InstituteScreen({
   const item = (key, zone) => {
     switch (key) {
       case 'logo':
-        return <ScreenLogo key={key} srcs={logoSrcs} text={logoText || 'LOGO'} style={{ maxHeight: zone === 'header' ? `${headerH}pt` : undefined }} />;
+        return <ScreenLogo key={key} srcs={logoSrcs} text={logoText || 'LOGO'} />;
       case 'timer':
         return (
           <span key={key} className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-[13px] font-bold ${rounded}`} style={{ background: '#FFFFFF', color: c.headerBg, borderColor: c.border }}>

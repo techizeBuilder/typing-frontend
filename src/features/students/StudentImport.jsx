@@ -24,9 +24,9 @@ const COURSE_ALIASES = {
   'typing english': 'Typing English', 'english typing': 'Typing English', 'typing hindi': 'Typing Hindi', 'hindi typing': 'Typing Hindi',
   'steno english': 'Steno English', 'english steno': 'Steno English', 'steno hindi': 'Steno Hindi', 'hindi steno': 'Steno Hindi',
 };
-// Blank means Multiple, the same default as the Add Student form. The "… Device"
+// Blank means Single, the same default as the Add Student form. The "… Device"
 // spellings are what the student list export writes.
-const LOGIN_TYPES = { '': 'Multiple', single: 'Single', 'single device': 'Single', multiple: 'Multiple', 'multiple device': 'Multiple' };
+const LOGIN_TYPES = { '': 'Single', single: 'Single', 'single device': 'Single', multiple: 'Multiple', 'multiple device': 'Multiple' };
 const norm = (h) => String(h || '').trim().toLowerCase().replace(/\s+/g, ' ');
 
 const toDate = (v) => {
@@ -43,7 +43,7 @@ const toDate = (v) => {
 function downloadTemplate() {
   const ws = XLSX.utils.aoa_to_sheet([
     COLUMNS.map(([h]) => h),
-    ['Aman Kumar', '9876543210', 'aman@123', '', 'Rakesh Kumar', 'STU0001', 'Multiple', 'aman@example.com', '9876500000', '12 MG Road', 'Jaipur', 'Rajasthan', '302001', 'Typing English, Typing Hindi', 'Active', '2027-03-31', '1500', ''],
+    ['Aman Kumar', '9876543210', 'aman@123', '', 'Rakesh Kumar', '', 'Single', 'aman@example.com', '9876500000', '12 MG Road', 'Jaipur', 'Rajasthan', '302001', 'Typing English, Typing Hindi', 'Active', '2027-03-31', '1500', ''],
   ]);
   ws['!cols'] = COLUMNS.map(([h]) => ({ wch: Math.max(12, h.length + 2) }));
   const wb = XLSX.utils.book_new();
@@ -85,7 +85,7 @@ function parseRows(rows, existing) {
     if (!loginType) errors.push('Login Type must be Single or Multiple');
     const form = {
       ...blankStudent(), ...data, phone, user_id: data.user_id, status: status || 'Active', validity_end: validity || '',
-      login_type: loginType || 'Multiple',
+      login_type: loginType || 'Single',
       selectedCategories: [...new Set(courses.filter(Boolean))],
     };
     delete form.course;
@@ -143,7 +143,7 @@ export function StudentImportModal({ existing, onClose, onDone }) {
           <ol className="mb-4 grid gap-3 sm:grid-cols-3">
             <li className="rounded-lg border border-slate-200 p-3 text-[12px] text-slate-600">
               <b className="mb-1 block text-navy-800">1. Get the template</b>
-              Required: Name, Mobile, Password. Course can list several, separated by commas. Login Type is Single or Multiple (blank = Multiple).
+              Required: Name, Mobile, Password. Course can list several, separated by commas. Login Type is Single or Multiple (blank = Single). Leave Roll No empty to number it automatically.
               <button type="button" onClick={downloadTemplate} className="mt-2 flex items-center gap-1.5 rounded-md border border-emerald-300 px-2.5 py-1.5 text-[11.5px] font-medium text-emerald-700 hover:bg-emerald-50">
                 <DownloadIcon className="h-3.5 w-3.5" aria-hidden="true" /> Download Template
               </button>

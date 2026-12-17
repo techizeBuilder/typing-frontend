@@ -39,6 +39,7 @@ import AdminLayout from './pages/admin/AdminLayout';
 import AdminDashboard from './pages/admin/AdminDashboard';
 import AdminExams from './pages/admin/AdminExams';
 import AdminExamStates from './pages/admin/AdminExamStates';
+import AdminHomeBanners from './pages/admin/AdminHomeBanners';
 import AdminExamForm from './pages/admin/AdminExamForm';
 import AdminResultPatterns from './pages/admin/AdminResultPatterns';
 import AdminPatternForm from './pages/admin/AdminPatternForm';
@@ -151,6 +152,7 @@ function App() {
               <Route path="students/:id/edit" element={<AdminStudentForm />} />
               <Route path="messages" element={<AdminMessages />} />
               <Route path="flash-banner" element={<AdminFlashBanner />} />
+              <Route path="home-banners" element={<AdminHomeBanners />} />
               <Route path="staff" element={<AdminStaff />} />
               <Route path="results" element={<AdminResults />} />
               <Route path="leaderboard" element={<AdminLeaderboard />} />

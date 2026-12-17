@@ -169,7 +169,7 @@ export default function AdminStudentForm() {
               <Field label="Mobile Number" required><input type="tel" required value={form.phone} onChange={set('phone')} placeholder="10 digit mobile number" className={inputCls} /></Field>
               <Field label="Parent / Guardian Mobile"><input type="tel" value={form.guardian_phone} onChange={set('guardian_phone')} placeholder="10 digit mobile number" className={inputCls} /></Field>
               <Field label="Email ID"><input type="email" value={form.email} onChange={set('email')} placeholder="name@example.com" className={inputCls} /></Field>
-              <Field label="Roll No."><input type="text" value={form.roll_no} onChange={set('roll_no')} placeholder="Enter roll number" className={inputCls} /></Field>
+              <Field label="Roll No."><input type="text" value={form.roll_no} onChange={set('roll_no')} placeholder={editing ? 'Enter roll number' : 'Empty = automatic (BJOL…)'} className={inputCls} /></Field>
             </div>
           </Card>
 

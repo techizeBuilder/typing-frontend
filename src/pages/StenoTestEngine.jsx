@@ -717,7 +717,7 @@ const StenoTestEngine = () => {
           inputStyle={{ fontSize: `${fontSize}px`, ...(stenoFontFamily ? { fontFamily: stenoFontFamily } : {}) }}
           onSubmit={handleFinish}
           onExit={() => navigate(-1)}
-          candidate={{ name: localStorage.getItem('name') || '', rollNo: localStorage.getItem('username') || '' }}
+          candidate={{ name: localStorage.getItem('name') || '', rollNo: localStorage.getItem('roll_no') || localStorage.getItem('username') || '' }}
           language={mode === 'Steno Hindi' ? 'Hindi' : 'English'}
           examName={exam?.name}
           dictationTitle={`${exam?.name || 'Steno'} — ${chapter?.name || `Dictation ${chapter?.chapter_no ?? ''}`}${practice.rangeLabel ? ` (${practice.rangeLabel})` : ''}`}

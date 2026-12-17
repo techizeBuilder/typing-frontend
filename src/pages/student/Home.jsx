@@ -102,7 +102,7 @@ export default function Home() {
   const { isActive } = useFontGroupSettings();
   const [messages, setMessages] = useState([]);
   const [flashBanners, setFlashBanners] = useState([]);
-  const username = localStorage.getItem('username') || 'Student';
+  const username = localStorage.getItem('name') || localStorage.getItem('username') || 'Student';
   const daysLeft = daysLeftLabel();
   // Loads the exam list and refreshes its offline copy, as the legacy dashboard
   // did on every visit, so exams are available later without internet.

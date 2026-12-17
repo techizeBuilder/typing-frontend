@@ -26,7 +26,7 @@ export const blankStudent = () => ({
   name: '', fathers_name: '', phone: '', user_id: '', password_hash: '',
   selectedCategories: ['Typing English'], status: 'Active', roll_no: '', fees_amount: '',
   last_fees_submitted_date: '', validity_start: '', validity_end: '',
-  allowed_login_time_start: '', allowed_login_time_end: '', login_timezone: '', login_type: 'Multiple',
+  allowed_login_time_start: '', allowed_login_time_end: '', login_timezone: '', login_type: 'Single',
   live_tests_limit: '', preload_tests_limit: '', steno_tests_limit: '',
   ...EXTRA_FIELDS,
 });

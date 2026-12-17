@@ -27,33 +27,14 @@ import { settingService } from '../services/api';
 import { API_BASE_URL } from '../config';
 import Testimonials from '../features/reviews/Testimonials';
 import { FooterLinks } from '../features/siteInfo/SiteInfoUI';
+import { DEFAULT_BANNERS, slidesFrom } from '../features/banners/banners';
+import { resolveAssetUrl } from '../features/exams/examData';
 import { LOGO_URL, COLLEGE_NAME, TAGLINE } from '../ui/brand';
 
-const heroSlides = [
-  {
-    id: 1,
-    title: 'Master Typing & Stenography',
-    subtitle: "India's Most Trusted Platform",
-    description: 'Practice with real exam patterns and compete with thousands of aspirants',
-    bgImage: 'https://images.unsplash.com/photo-1587829741301-dc798b83add3?w=1920&q=80',
-    bgOverlay: 'from-blue-900/85 via-blue-800/70 to-indigo-900/85',
-  },
-  {
-    id: 2,
-    title: 'Live Tests & Rankings',
-    subtitle: 'Compete at All India Level',
-    description: 'Take live tests and see your real-time ranking among all participants',
-    bgImage: 'https://images.unsplash.com/photo-1560439514-e960a3ef5019?w=1920&q=80',
-    bgOverlay: 'from-purple-900/85 via-purple-800/70 to-pink-900/85',
-  },
-  {
-    id: 3,
-    title: 'SSC, Court & Police Exams',
-    subtitle: 'Exam-Oriented Practice',
-    description: 'Prepare for SSC Steno, Court Steno, Delhi Police and State exams',
-    bgImage: 'https://images.unsplash.com/photo-1434030216411-0b793f4b4173?w=1920&q=80',
-    bgOverlay: 'from-green-900/85 via-teal-800/70 to-cyan-900/85',
-  },
+const OVERLAYS = [
+  'from-blue-900/85 via-blue-800/70 to-indigo-900/85',
+  'from-purple-900/85 via-purple-800/70 to-pink-900/85',
+  'from-green-900/85 via-teal-800/70 to-cyan-900/85',
 ];
 
 const heroFeatures = [
@@ -170,6 +151,8 @@ const LandingPage = () => {
   const navigate = useNavigate();
   const [currentSlide, setCurrentSlide] = useState(0);
   const [brokenSlides, setBrokenSlides] = useState({});
+  // null until the settings arrive, so the built-in slides do not flash first.
+  const [slides, setSlides] = useState(null);
   // Desktop & mobile download links are managed from the Admin Panel (Settings),
   // so the buttons/versions here update automatically whenever the admin saves a
   // new URL — no code change or redeploy required.
@@ -179,6 +162,8 @@ const LandingPage = () => {
     (async () => {
       try {
         const all = await settingService.getAll();
+        setSlides(slidesFrom(all?.landing_banners));
+        setCurrentSlide(0);
         setApps({
           desktop: all?.desktop_app_url
             ? { url: `${API_BASE_URL}/settings/desktop-app/download`, version: all.desktop_app_version || '', releaseDate: all.desktop_app_release_date || '' }
@@ -190,17 +175,20 @@ const LandingPage = () => {
       } catch (err) {
         // Non-critical: if settings can't load we simply hide the buttons.
         console.warn('Could not load app download info:', err);
+        setSlides(DEFAULT_BANNERS);
       }
     })();
   }, []);
 
-  useEffect(() => {
-    const timer = setInterval(() => setCurrentSlide((prev) => (prev + 1) % heroSlides.length), 5000);
-    return () => clearInterval(timer);
-  }, []);
+  const slideCount = slides?.length || 1;
 
-  const nextSlide = () => setCurrentSlide((prev) => (prev + 1) % heroSlides.length);
-  const prevSlide = () => setCurrentSlide((prev) => (prev - 1 + heroSlides.length) % heroSlides.length);
+  useEffect(() => {
+    const timer = setInterval(() => setCurrentSlide((prev) => (prev + 1) % slideCount), 5000);
+    return () => clearInterval(timer);
+  }, [slideCount]);
+
+  const nextSlide = () => setCurrentSlide((prev) => (prev + 1) % slideCount);
+  const prevSlide = () => setCurrentSlide((prev) => (prev - 1 + slideCount) % slideCount);
 
   // Same behaviour as the legacy module cards: remember the chosen module so the
   // dashboard can filter content, then go to login.
@@ -233,14 +221,30 @@ const LandingPage = () => {
         {/* Hero Slider */}
         <section className="relative mb-4 overflow-hidden rounded-xl">
           <div className="relative h-[460px] sm:h-[400px] lg:h-[360px]">
-            {heroSlides.map((slide, index) => (
-              <div
-                key={slide.id}
-                className={`absolute inset-0 transition-opacity duration-1000 ${
-                  index === currentSlide ? 'z-10 opacity-100' : 'z-0 opacity-0'}`}>
-                <div className={`absolute inset-0 bg-gradient-to-br ${slide.bgOverlay}`}>
+            {!slides && <div className={`absolute inset-0 bg-gradient-to-br ${OVERLAYS[0]}`} aria-hidden="true" />}
+            {(slides || []).map((slide, index) => {
+              const overlay = OVERLAYS[index % OVERLAYS.length];
+              const src = resolveAssetUrl(slide.image);
+              const visibility = `absolute inset-0 transition-opacity duration-1000 ${
+                index === currentSlide ? 'z-10 opacity-100' : 'pointer-events-none z-0 opacity-0'}`;
+              // No heading: the admin's picture is the whole banner. It is shown
+              // uncropped on narrow screens.
+              if (!slide.title) {
+                const picture = <img src={src} alt={slide.description || slide.subtitle || 'Banner'} className="h-full w-full object-contain lg:object-cover" />;
+                return (
+                  <div key={slide.image} className={`${visibility} bg-slate-900`}>
+                    {!slide.link ? picture :
+                      /^https?:/i.test(slide.link) ?
+                        <a href={slide.link} target="_blank" rel="noopener noreferrer" tabIndex={index === currentSlide ? 0 : -1} className="block h-full">{picture}</a> :
+                        <Link to={slide.link} tabIndex={index === currentSlide ? 0 : -1} className="block h-full">{picture}</Link>}
+                  </div>
+                );
+              }
+              return (
+              <div key={slide.image} className={visibility}>
+                <div className={`absolute inset-0 bg-gradient-to-br ${overlay}`}>
                   {/* Fallback pattern if the photo can't load (e.g. the desktop app offline) */}
-                  {brokenSlides[slide.id] ?
+                  {brokenSlides[slide.image] ?
                     <div
                       className="absolute inset-0 opacity-20"
                       style={{
@@ -250,13 +254,13 @@ const LandingPage = () => {
                       }}
                       aria-hidden="true" /> :
                     <img
-                      src={slide.bgImage}
+                      src={src}
                       alt=""
                       className="h-full w-full object-cover"
                       loading="lazy"
-                      onError={() => setBrokenSlides((prev) => ({ ...prev, [slide.id]: true }))} />
+                      onError={() => setBrokenSlides((prev) => ({ ...prev, [slide.image]: true }))} />
                   }
-                  <div className={`absolute inset-0 bg-gradient-to-br ${slide.bgOverlay}`}></div>
+                  <div className={`absolute inset-0 bg-gradient-to-br ${overlay}`}></div>
                 </div>
 
                 <div className="relative z-10 flex h-full items-center">
@@ -312,9 +316,11 @@ const LandingPage = () => {
                   </div>
                 </div>
               </div>
-            ))}
+              );
+            })}
           </div>
 
+          {slideCount > 1 && <>
           <button
             type="button"
             onClick={prevSlide}
@@ -331,9 +337,9 @@ const LandingPage = () => {
           </button>
 
           <div className="absolute bottom-5 left-1/2 z-20 flex -translate-x-1/2 gap-2">
-            {heroSlides.map((slide, index) => (
+            {(slides || []).map((slide, index) => (
               <button
-                key={slide.id}
+                key={slide.image}
                 type="button"
                 onClick={() => setCurrentSlide(index)}
                 className={`h-2.5 rounded-full transition-all duration-300 ${
@@ -341,6 +347,7 @@ const LandingPage = () => {
                 aria-label={`Go to slide ${index + 1}`} />
             ))}
           </div>
+          </>}
         </section>
 
         {/* App downloads (only shown when the admin has configured a link) */}

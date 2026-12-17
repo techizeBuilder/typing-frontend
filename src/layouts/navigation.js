@@ -62,6 +62,7 @@ export const adminNav = [
     children: [{ label: 'Manage Test (Live, Preload)', to: '/admin/content' }, { label: 'Add New Test (Live, Preload)', to: '/admin/content/new' }] },
   { label: 'Message Center', icon: 'mail', to: '/admin/messages', color: '#0EA5E9', visible: can('messages') },
   { label: 'Flash Banner', icon: 'zap', to: '/admin/flash-banner', color: '#F59E0B', visible: can('flash_banner') },
+  { label: 'Home Banners', icon: 'file', to: '/admin/home-banners', color: '#38BDF8', visible: adminOnly },
   { label: 'Staff Management', icon: 'shield', to: '/admin/staff', color: '#F472B6', visible: can('staff') },
   { label: 'Support Tickets', icon: 'headphones', to: '/admin/support', color: '#34D399', visible: can('support') },
   { label: 'Student Reviews', icon: 'star', to: '/admin/reviews', color: '#FBBF24', visible: can('reviews') },

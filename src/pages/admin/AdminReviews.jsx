@@ -19,6 +19,56 @@ const errorMessage = (err, fallback) => {
   return Array.isArray(msg) ? msg.join(', ') : msg;
 };
 
+const BLANK = { name: '', rating: '5', designation: 'Google review', message: '' };
+
+// Staff type in a real review received elsewhere; it goes straight to the homepage.
+function AddReview({ onAdded }) {
+  const [open, setOpen] = useState(false);
+  const [form, setForm] = useState(BLANK);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+  const set = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.value }));
+  const submit = async (e) => {
+    e.preventDefault();
+    setSaving(true);
+    setError('');
+    try {
+      await reviewService.add(form);
+      setForm(BLANK);
+      setOpen(false);
+      onAdded();
+    } catch (err) {
+      setError(errorMessage(err, 'Could not add the review.'));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  if (!open) {
+    return (
+      <button type="button" onClick={() => setOpen(true)} className="mb-4 rounded-md bg-primary px-4 py-2 text-[12.5px] font-semibold text-white hover:bg-primary-700">
+        Add Google Review
+      </button>
+    );
+  }
+  return (
+    <form onSubmit={submit} className="mb-4 grid gap-2.5 rounded-xl border border-slate-200 bg-white p-4 shadow-card sm:grid-cols-3">
+      <p className="text-[12px] text-slate-500 sm:col-span-3">Copy a real review exactly as the person wrote it. It appears on the homepage straight away.</p>
+      <input required maxLength={80} value={form.name} onChange={set('name')} placeholder="Reviewer name" aria-label="Reviewer name" className={fieldCls} />
+      <select value={form.rating} onChange={set('rating')} aria-label="Rating" className={fieldCls}>
+        {[5, 4, 3, 2, 1].map((n) => <option key={n} value={n}>{n} star{n > 1 ? 's' : ''}</option>)}
+      </select>
+      <input maxLength={150} value={form.designation} onChange={set('designation')} placeholder="Line under the name" aria-label="Line under the name" className={fieldCls} />
+      <textarea required maxLength={1000} rows={3} value={form.message} onChange={set('message')} placeholder="Review text" aria-label="Review text" className={`${fieldCls} sm:col-span-3`} />
+      {error && <p role="alert" className="text-[12.5px] text-danger sm:col-span-3">{error}</p>}
+      <div className="flex gap-2 sm:col-span-3">
+        <button type="submit" disabled={saving} className="rounded-md bg-primary px-4 py-2 text-[12.5px] font-semibold text-white hover:bg-primary-700 disabled:opacity-60">{saving ? 'Adding…' : 'Add Review'}</button>
+        <button type="button" onClick={() => setOpen(false)} className="rounded-md border border-slate-300 px-4 py-2 text-[12.5px] font-medium text-slate-600">Cancel</button>
+      </div>
+    </form>
+  );
+}
+
 export default function AdminReviews() {
   const [reviews, setReviews] = useState(null);
   const [error, setError] = useState('');
@@ -68,6 +118,8 @@ export default function AdminReviews() {
         <StatCard icon={<CheckCircle2Icon className="h-5 w-5" />} iconBg="#198754" label="Approved (on homepage)" value={count('Approved')} />
         <StatCard icon={<BanIcon className="h-5 w-5" />} iconBg="#DC3545" label="Rejected" value={count('Rejected')} />
       </div>
+
+      <AddReview onAdded={() => { setStatus('Approved'); load(); }} />
 
       <section className="rounded-xl border border-slate-200 bg-white shadow-card">
         <div className="flex flex-wrap items-center gap-2.5 border-b border-slate-100 p-3.5">

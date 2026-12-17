@@ -47,7 +47,7 @@ function Donut({ parts }) {
 const BULK_EMPTY = {
   applyStatus: false, status: 'Active', applyCategories: false, selectedCategories: [], applyLoginTime: false, allowed_login_time_start: '', allowed_login_time_end: '',
   applyValidityEnd: false, validity_end: '', applyLiveTestsLimit: false, live_tests_limit: '', applyPreloadTestsLimit: false, preload_tests_limit: '',
-  applyStenoTestsLimit: false, steno_tests_limit: '',
+  applyStenoTestsLimit: false, steno_tests_limit: '', applyLoginType: false, login_type: 'Single',
 };
 
 function BulkEditModal({ ids, onClose, onSaved }) {
@@ -64,6 +64,7 @@ function BulkEditModal({ ids, onClose, onSaved }) {
     if (f.applyLiveTestsLimit) payload.live_tests_limit = f.live_tests_limit === '' ? null : parseInt(f.live_tests_limit, 10);
     if (f.applyPreloadTestsLimit) payload.preload_tests_limit = f.preload_tests_limit === '' ? null : parseInt(f.preload_tests_limit, 10);
     if (f.applyStenoTestsLimit) payload.steno_tests_limit = f.steno_tests_limit === '' ? null : parseInt(f.steno_tests_limit, 10);
+    if (f.applyLoginType) payload.login_type = f.login_type;
     if (Object.keys(payload).length === 0) { alert('Please enable and fill at least one field to update.'); return; }
     setSaving(true);
     try {
@@ -100,6 +101,8 @@ function BulkEditModal({ ids, onClose, onSaved }) {
               </label>))}</div>)}
           {row('applyLoginTime', 'Login Time Window', 'Leave both blank to remove the restriction',
             <div className="flex gap-2"><input type="time" aria-label="Start time" value={f.allowed_login_time_start} onChange={(e) => set({ allowed_login_time_start: e.target.value })} className={selectCls} /><input type="time" aria-label="End time" value={f.allowed_login_time_end} onChange={(e) => set({ allowed_login_time_end: e.target.value })} className={selectCls} /></div>)}
+          {row('applyLoginType', 'Login Type', 'How many devices the student can use',
+            <select value={f.login_type} onChange={(e) => set({ login_type: e.target.value })} className={selectCls}><option value="Single">Single Device</option><option value="Multiple">Multiple Device</option></select>)}
           {row('applyValidityEnd', 'Validity End Date', 'Leave blank to clear it',
             <input type="date" value={f.validity_end} onChange={(e) => set({ validity_end: e.target.value })} className={selectCls} />)}
           {row('applyLiveTestsLimit', 'Live Tests Per Day', 'Blank = default 1',

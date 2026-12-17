@@ -1971,7 +1971,7 @@ const TestEngine = () => {
         layoutId={screenLayoutId || 'default'}
         exam={exam}
         examName={exam?.name}
-        candidate={{ photo: profileImageUrl, name: localStorage.getItem('name') || localStorage.getItem('username') || '', rollNo: localStorage.getItem('username') || '' }}
+        candidate={{ photo: profileImageUrl, name: localStorage.getItem('name') || localStorage.getItem('username') || '', rollNo: localStorage.getItem('roll_no') || localStorage.getItem('username') || '' }}
         timeText={formatTime(timeLeft)}
         passage={<div className="text-display" style={{ fontFamily: hindiFontFamily, fontSize: `${settings.testFontSize}px` }}>{renderWords()}</div>}
         hindiBanner={renderHindiModeBanner()}
