@@ -3,7 +3,7 @@ import { computeResultMetrics } from '../../utils/resultMetrics';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import * as XLSX from 'xlsx';
 import {
-  BadgeCheckIcon, ClockIcon, EyeIcon, FileSpreadsheetIcon, Loader2Icon, MegaphoneIcon, PencilIcon, PlusIcon, PowerIcon, RefreshCwIcon, RotateCcwIcon,
+  BadgeCheckIcon, ClockIcon, EyeIcon, FileSpreadsheetIcon, Loader2Icon, LogOutIcon, MegaphoneIcon, PencilIcon, PlusIcon, PowerIcon, RefreshCwIcon, RotateCcwIcon,
   SearchIcon, Trash2Icon, UploadIcon, UserIcon, UserMinusIcon, UserPlusIcon, UsersIcon, XIcon,
 } from 'lucide-react';
 import { userService, resultService } from '../../services/api';
@@ -282,6 +282,14 @@ const AdminStudents = () => {
   const toggleStatus = async (s) => {
     try { await userService.updateUser(s.id, { status: s.status === 'Active' ? 'Inactive' : 'Active' }); fetchStudents(); } catch (error) { alert('Error updating status: ' + error.message); }
   };
+  const logoutAll = async (s) => {
+    if (!window.confirm(`Log out "${s.name}" (${s.user_id || s.phone}) from all devices?\n\nThey are signed out everywhere and can then log in again on any device.`)) return;
+    try {
+      await userService.logoutAllDevices(s.id);
+      fetchStudents();
+      alert(`${s.name} has been logged out from all devices.`);
+    } catch (error) { alert('Could not log out: ' + errorText(error, 'failed')); }
+  };
   const remove = async (s) => {
     const ok = window.confirm(`Delete the account for "${s.name}" (${s.user_id || s.phone})?\n\nThis permanently removes the student and ALL their test results. This cannot be undone.`);
     if (!ok) return;
@@ -430,6 +438,7 @@ const AdminStudents = () => {
                             <button type="button" onClick={() => setTestsFor(s)} title="View tests" aria-label={`View tests of ${s.name}`} className="rounded p-1.5 text-slate-500 hover:bg-primary-50 hover:text-primary"><EyeIcon className="h-4 w-4" /></button>
                             <Link to={`/admin/students/${s.id}/edit`} title="Edit" aria-label={`Edit ${s.name}`} className="rounded p-1.5 text-slate-500 hover:bg-primary-50 hover:text-primary"><PencilIcon className="h-4 w-4" /></Link>
                             <button type="button" onClick={() => toggleStatus(s)} title={s.status === 'Active' ? 'Deactivate' : 'Activate'} aria-label={`${s.status === 'Active' ? 'Deactivate' : 'Activate'} ${s.name}`} className={`rounded p-1.5 hover:bg-slate-100 ${s.status === 'Active' ? 'text-emerald-600' : 'text-slate-400'}`}><PowerIcon className="h-4 w-4" /></button>
+                            <button type="button" onClick={() => logoutAll(s)} title="Log out from all devices" aria-label={`Log out ${s.name} from all devices`} className="rounded p-1.5 text-slate-500 hover:bg-amber-50 hover:text-amber-600"><LogOutIcon className="h-4 w-4" /></button>
                             <button type="button" onClick={() => remove(s)} title="Delete" aria-label={`Delete ${s.name}`} className="rounded p-1.5 text-slate-500 hover:bg-rose-50 hover:text-danger"><Trash2Icon className="h-4 w-4" /></button>
                           </div>
                         </td>

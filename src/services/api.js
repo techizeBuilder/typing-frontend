@@ -519,6 +519,7 @@ export const userService = {
   },
   getUser: async (id) => (await api.get(`/users/${id}`)).data,
   // Frees a Single-device student to log in on a new device.
+  logoutAllDevices: async (id) => (await api.post(`/users/${id}/logout-all`, {})).data,
   resetDevice: async (id) => (await api.post(`/users/${id}/reset-device`)).data,
   createUser: async (userData) => {
     const response = await api.post('/users', userData);

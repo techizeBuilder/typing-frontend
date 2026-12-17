@@ -14,6 +14,8 @@ const to12h = (hhmm) => {
   return `${h}:${m[2]} ${ampm}`;
 };
 
+const testDate = (d) => (d ? new Date(d).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) : '—');
+
 const Leaderboard = () => {
   const [rawData, setRawData] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -181,7 +183,7 @@ const Leaderboard = () => {
                 <p className="truncate font-display text-[15px] font-bold text-navy-800">
                   {row.username}{rowIsMe(row) && <span className="ml-1.5 rounded-full bg-primary px-2 py-[1px] text-[10px] font-bold text-white">You</span>}
                 </p>
-                <p className="text-[12px] text-slate-500">{row.exam_name || 'Self Practice'}</p>
+                <p className="text-[12px] text-slate-500">{row.exam_name || 'Self Practice'} · {testDate(row.date_taken)}</p>
               </div>
               <div className="text-right">
                 <p className="font-display text-[20px] font-extrabold text-primary">{Math.round(row._metrics.nwpm)}</p>
@@ -200,7 +202,7 @@ const Leaderboard = () => {
           <EmptyState>No test records found{examFilter !== 'All' ? ` for "${examFilter}"` : ''} yet.</EmptyState>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[620px] text-left">
+            <table className="w-full min-w-[720px] text-left">
               <thead className="bg-slate-50 text-[12px] font-semibold text-slate-600">
                 <tr>
                   <th scope="col" className="px-5 py-3">Rank</th>
@@ -208,6 +210,7 @@ const Leaderboard = () => {
                   <th scope="col" className="px-5 py-3">Gross Speed (GWPM)</th>
                   <th scope="col" className="px-5 py-3">Net Speed (NWPM)</th>
                   <th scope="col" className="px-5 py-3">Accuracy</th>
+                  <th scope="col" className="px-5 py-3">Date</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 text-[13px]">
@@ -227,6 +230,7 @@ const Leaderboard = () => {
                       <td className="px-5 py-3 font-semibold text-slate-600">{Math.round(row._metrics.gwpm)} WPM</td>
                       <td className="px-5 py-3 font-bold text-primary">{Math.round(row._metrics.nwpm)} WPM</td>
                       <td className="px-5 py-3 text-navy-800">{row._metrics.accuracy.toFixed(2)}%</td>
+                      <td className="whitespace-nowrap px-5 py-3 text-slate-600">{testDate(row.date_taken)}</td>
                     </tr>
                   );
                 })}
