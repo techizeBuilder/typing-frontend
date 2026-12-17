@@ -16,6 +16,7 @@ import {
 import { planService, settingService } from '../../services/api';
 import { Breadcrumbs } from '../../ui/PageHeading';
 import { EmptyState, LoadingState } from '../../features/exams/ExamUI';
+import { resolveAssetUrl } from '../../features/exams/examData';
 import {
   PLAN_CATEGORIES, STATUS_TONE, planCategories, planInCategory, daysLeft, discountPct, durationLabel, errorMessage, fmtDate, perMonth, rupees, statusLabel, waLink,
 } from '../../features/plans/planData';
@@ -33,13 +34,19 @@ function BuyModal({ plan, contact, referral, onClose, onSent }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const discount = referral?.enabled && referral.first_plan && (referral.referred || code.trim()) ? referral.discount_pct : 0;
+  const payable = plan.price - Math.round((plan.price * discount) / 100);
+  const [utr, setUtr] = useState('');
+  const [paid, setPaid] = useState('');
+  const amount = paid === '' ? payable : paid;
   const send = async () => {
+    if (contact.qr && !utr.trim()) { setError('Pay with the QR code, then enter the UPI reference (UTR) number.'); return; }
     setBusy(true); setError('');
-    try { await planService.request(plan.id, note, referral?.referred ? undefined : code.trim() || undefined); onSent(); } catch (err) { setError(errorMessage(err, 'Could not send your request.')); } finally { setBusy(false); }
+    const payment = contact.qr ? { payment_ref: utr, amount_paid: Number(amount) } : {};
+    try { await planService.request(plan.id, note, referral?.referred ? undefined : code.trim() || undefined, payment); onSent(); } catch (err) { setError(errorMessage(err, 'Could not send your request.')); } finally { setBusy(false); }
   };
   return (
     <div className="fixed inset-0 z-[100] flex items-center justify-center bg-navy-900/50 p-4" role="dialog" aria-modal="true" aria-label={`Buy ${plan.name}`} onClick={onClose}>
-      <div className="w-full max-w-md rounded-xl bg-white p-6 shadow-2xl" onClick={(e) => e.stopPropagation()}>
+      <div className="max-h-[92vh] w-full max-w-md overflow-y-auto rounded-xl bg-white p-6 shadow-2xl" onClick={(e) => e.stopPropagation()}>
         <div className="mb-3 flex items-start justify-between gap-3">
           <div>
             <h3 className="font-display text-[18px] font-bold text-navy-800">{plan.name}</h3>
@@ -51,7 +58,13 @@ function BuyModal({ plan, contact, referral, onClose, onSent }) {
         </div>
         <div className="mb-4 rounded-lg border border-primary-100 bg-primary-50 p-3 text-[12.5px] text-primary-700">
           <p className="mb-1 font-semibold">How to pay</p>
-          {contact.note ? <p className="whitespace-pre-wrap">{contact.note}</p> : <p>Pay the institute and mention your login ID. They will activate your plan.</p>}
+          {contact.qr &&
+            <>
+              <p className="mb-2">Scan this QR code with any UPI app and pay <b>{rupees(payable)}</b>.</p>
+              <img src={resolveAssetUrl(contact.qr)} alt="UPI payment QR code" className="mx-auto mb-2 w-full max-w-[260px] rounded-lg border border-slate-200 bg-white" />
+              <a href={resolveAssetUrl(contact.qr)} target="_blank" rel="noreferrer" className="mb-2 block text-center font-semibold underline">Open the QR code full size</a>
+            </>}
+          {contact.note ? <p className="whitespace-pre-wrap">{contact.note}</p> : !contact.qr && <p>Pay the institute and mention your login ID. They will activate your plan.</p>}
           <ContactLinks contact={contact} className="mt-2" />
         </div>
         {referral?.enabled && referral.first_plan &&
@@ -62,13 +75,24 @@ function BuyModal({ plan, contact, referral, onClose, onSent }) {
               <input value={code} maxLength={16} onChange={(e) => setCode(e.target.value.toUpperCase())} placeholder="e.g. 7KQ2MXRA" className="w-full rounded-md border border-slate-300 px-3 py-2 text-[12.5px] uppercase outline-none focus:border-primary" />
             </label>)
         }
+        {contact.qr &&
+          <div className="mb-3 grid grid-cols-[1fr_110px] gap-2">
+            <label className="block">
+              <span className="mb-1 block text-[12px] font-semibold text-navy-800">UPI reference / UTR no. *</span>
+              <input value={utr} maxLength={40} onChange={(e) => setUtr(e.target.value)} placeholder="e.g. 451236789012" className="w-full rounded-md border border-slate-300 px-3 py-2 text-[12.5px] outline-none focus:border-primary" />
+            </label>
+            <label className="block">
+              <span className="mb-1 block text-[12px] font-semibold text-navy-800">Amount paid (₹) *</span>
+              <input type="number" min="1" value={amount} onChange={(e) => setPaid(e.target.value)} className="w-full rounded-md border border-slate-300 px-3 py-2 text-[12.5px] outline-none focus:border-primary" />
+            </label>
+          </div>}
         <label className="block">
           <span className="mb-1 block text-[12px] font-semibold text-navy-800">Message for the institute (optional)</span>
-          <textarea rows={3} maxLength={300} value={note} onChange={(e) => setNote(e.target.value)} placeholder="e.g. Paid by UPI, reference 4512…" className="w-full resize-none rounded-md border border-slate-300 px-3 py-2 text-[12.5px] outline-none focus:border-primary" />
+          <textarea rows={3} maxLength={300} value={note} onChange={(e) => setNote(e.target.value)} placeholder={contact.qr ? 'Anything the institute should know' : 'e.g. Paid by UPI, reference 4512…'} className="w-full resize-none rounded-md border border-slate-300 px-3 py-2 text-[12.5px] outline-none focus:border-primary" />
         </label>
         {error && <p role="alert" className="mt-2 text-[12.5px] text-danger">{error}</p>}
         <button type="button" onClick={send} disabled={busy} className="mt-4 flex w-full items-center justify-center gap-2 rounded-md bg-primary py-2.5 text-[13px] font-semibold text-white hover:bg-primary-700 disabled:opacity-60">
-          <SendIcon className="h-4 w-4" aria-hidden="true" /> {busy ? 'Sending…' : 'Send Purchase Request'}
+          <SendIcon className="h-4 w-4" aria-hidden="true" /> {busy ? 'Sending…' : contact.qr ? 'I Have Paid — Send for Verification' : 'Send Purchase Request'}
         </button>
         <p className="mt-2 text-center text-[11px] text-slate-500">Your plan is activated by the institute after payment.</p>
       </div>
@@ -127,7 +151,7 @@ function PlanCard({ plan, onBuy, publicView }) {
 export default function PlanPricing({ publicView = false }) {
   const [plans, setPlans] = useState(null);
   const [mine, setMine] = useState(null);
-  const [contact, setContact] = useState({ phone: '', whatsapp: '', note: '' });
+  const [contact, setContact] = useState({ phone: '', whatsapp: '', note: '', qr: '' });
   const [tab, setTab] = useState(null);
   const [buying, setBuying] = useState(null);
   const [notice, setNotice] = useState('');
@@ -138,7 +162,7 @@ export default function PlanPricing({ publicView = false }) {
   useEffect(() => {
     planService.list().then(setPlans).catch((err) => { setPlans([]); setError(errorMessage(err, 'Could not load plans. Check your internet connection.')); });
     settingService.getAll()
-      .then((s) => setContact({ phone: s?.plans_contact_phone || '', whatsapp: s?.plans_contact_whatsapp || '', note: s?.plans_payment_note || '' }))
+      .then((s) => setContact({ phone: s?.plans_contact_phone || '', whatsapp: s?.plans_contact_whatsapp || '', note: s?.plans_payment_note || '', qr: s?.payment_qr_url || '' }))
       .catch(() => {});
     if (!publicView) loadMine();
   }, [publicView]);
@@ -179,6 +203,7 @@ export default function PlanPricing({ publicView = false }) {
                     <span className="font-medium text-navy-800">{s.plan_name}</span>
                     <span className={`rounded px-2 py-[1px] text-[10.5px] font-semibold ${STATUS_TONE[s.display_status]}`}>{statusLabel(s.display_status)}</span>
                     <span className="text-slate-500">{s.status === 'Active' ? `${fmtDate(s.starts_on)} – ${fmtDate(s.ends_on)}` : fmtDate(s.created_at)}</span>
+                    {s.status === 'Requested' && s.student_ref && <span className="text-slate-500">· Paid {rupees(s.student_amount)}, ref {s.student_ref}, awaiting verification</span>}
                     {s.status === 'Requested' && <button type="button" onClick={() => cancel(s.id)} className="ml-auto text-[11.5px] font-medium text-danger hover:underline">Cancel</button>}
                   </li>
                 ))}

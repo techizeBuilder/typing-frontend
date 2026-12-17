@@ -605,6 +605,12 @@ export const settingService = {
     const res = await api.post('/settings/institute-logo', data);
     return res.data;
   },
+  // Picture of the UPI QR code; the URL is then saved as payment_qr_url.
+  uploadPaymentQr: async (file) => {
+    const data = new FormData();
+    data.append('image', file);
+    return (await api.post('/settings/payment-qr', data)).data;
+  },
   // Image of a home page banner; the URL is saved with the list in landing_banners.
   uploadBannerImage: async (file) => {
     const data = new FormData();
@@ -685,7 +691,7 @@ export const referralService = {
 export const planService = {
   list: async () => (await api.get('/plans')).data,
   mine: async () => (await api.get('/plans/mine')).data,
-  request: async (id, note, referral_code) => (await api.post(`/plans/${id}/request`, { note, referral_code })).data,
+  request: async (id, note, referral_code, payment = {}) => (await api.post(`/plans/${id}/request`, { note, referral_code, ...payment })).data,
   cancel: async (id) => (await api.post(`/plans/requests/${id}/cancel`)).data,
   adminList: async () => (await api.get('/plans/admin')).data,
   create: async (plan) => (await api.post('/plans', plan)).data,

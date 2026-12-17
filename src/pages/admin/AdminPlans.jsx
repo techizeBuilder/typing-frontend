@@ -25,6 +25,8 @@ import { planService, referralService, settingService } from '../../services/api
 import { PageHeading } from '../../ui/PageHeading';
 import { StatCard } from '../../ui/StatCard';
 import { LoadingState } from '../../features/exams/ExamUI';
+import { resolveAssetUrl } from '../../features/exams/examData';
+import { shrinkImage } from '../../features/banners/shrinkImage';
 import {
   PLAN_CATEGORIES, STATUS_TONE, categoryLabel, planCategories, discountPct, durationLabel, errorMessage, fmtDate, rupees, statusLabel,
 } from '../../features/plans/planData';
@@ -146,8 +148,8 @@ function PaymentForm({ title, sub, plans, onClose, onDone }) {
   const [studentId, setStudentId] = useState('');
   const [planId, setPlanId] = useState(plans[0]?.id || '');
   const plan = sub ? null : plans.find((p) => p.id === planId);
-  const [amount, setAmount] = useState(sub ? sub.plan_price - (sub.discount_amount || 0) : '');
-  const [ref, setRef] = useState('');
+  const [amount, setAmount] = useState(sub ? sub.student_amount ?? sub.plan_price - (sub.discount_amount || 0) : '');
+  const [ref, setRef] = useState(sub?.student_ref || '');
   const [note, setNote] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -170,6 +172,11 @@ function PaymentForm({ title, sub, plans, onClose, onDone }) {
             <select value={planId} onChange={(e) => { setPlanId(e.target.value); setAmount(''); }} className={inputCls}>{plans.map((p) => <option key={p.id} value={p.id}>{p.name} — {rupees(p.price)} / {durationLabel(p.duration_days)}</option>)}</select></label>
         </div>
       }
+      {sub?.student_ref &&
+        <div className={`mb-3 rounded-lg border p-3 text-[12.5px] ${sub.student_amount === sub.plan_price - (sub.discount_amount || 0) ? 'border-amber-200 bg-amber-50 text-amber-900' : 'border-rose-200 bg-rose-50 text-danger'}`}>
+          Student says they paid <b>{rupees(sub.student_amount)}</b> (ref <b>{sub.student_ref}</b>){sub.student_amount !== sub.plan_price - (sub.discount_amount || 0) && <>, but the amount due is <b>{rupees(sub.plan_price - (sub.discount_amount || 0))}</b></>}.
+          Check this reference and amount in your bank or UPI app before activating.
+        </div>}
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="block"><span className={labelCls}>Amount received (₹)</span><input type="number" min="0" value={shownAmount} onChange={(e) => setAmount(e.target.value)} className={inputCls} /></label>
         <label className="block"><span className={labelCls}>Payment reference</span><input value={ref} maxLength={100} onChange={(e) => setRef(e.target.value)} placeholder="UPI / receipt no." className={inputCls} /></label>
@@ -182,6 +189,44 @@ function PaymentForm({ title, sub, plans, onClose, onDone }) {
         <button type="button" onClick={submit} disabled={busy || (!sub && (!studentId.trim() || !planId))} className="rounded-md bg-success px-5 py-2 text-[12.5px] font-semibold text-white hover:bg-[#146c43] disabled:opacity-60">{busy ? 'Activating…' : 'Activate Plan'}</button>
       </div>
     </Modal>
+  );
+}
+
+// The UPI QR code students see on "Buy Now". Saved as soon as it is uploaded.
+function PaymentQr() {
+  const [url, setUrl] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  useEffect(() => { settingService.getAll().then((s) => setUrl(s?.payment_qr_url || '')).catch(() => setUrl('')); }, []);
+  const save = async (getUrl) => {
+    setBusy(true); setError('');
+    try {
+      const next = await getUrl();
+      await settingService.update('payment_qr_url', next);
+      setUrl(next);
+    } catch (err) { setError(errorMessage(err, 'Could not save the QR code.')); } finally { setBusy(false); }
+  };
+  const pick = (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (file) save(async () => (await settingService.uploadPaymentQr(await shrinkImage(file))).url);
+  };
+  if (url === null) return null;
+  return (
+    <section className={`${card} mb-4 max-w-2xl`}>
+      <h3 className="mb-1 text-[13px] font-bold text-navy-800">Payment QR Code</h3>
+      <p className="mb-3 text-[12px] text-slate-500">Students see this when they buy a plan, then enter the UPI reference and amount. Only an Admin can change it.</p>
+      {url ? <img src={resolveAssetUrl(url)} alt="Current payment QR code" className="mb-3 w-full max-w-[220px] rounded-lg border border-slate-200" /> :
+        <p className="mb-3 text-[12.5px] text-slate-500">No QR code uploaded yet.</p>}
+      <div className="flex flex-wrap items-center gap-2">
+        <label className="cursor-pointer rounded-md bg-primary px-4 py-2 text-[12.5px] font-semibold text-white hover:bg-primary-700">
+          {busy ? 'Saving…' : url ? 'Change QR Code' : 'Upload QR Code'}
+          <input type="file" accept=".jpg,.jpeg,.png,.webp" className="sr-only" disabled={busy} onChange={pick} />
+        </label>
+        {url && <button type="button" disabled={busy} onClick={() => { if (window.confirm('Remove the QR code? Students will no longer see it.')) save(async () => ''); }} className="rounded-md border border-slate-300 px-4 py-2 text-[12.5px] text-slate-600 hover:bg-slate-50">Remove</button>}
+      </div>
+      {error && <p role="alert" className="mt-2 text-[12.5px] text-danger">{error}</p>}
+    </section>
   );
 }
 
@@ -559,6 +604,9 @@ export default function AdminPlans() {
                   <div className="min-w-0 flex-1">
                     <p className="font-semibold text-navy-800">{s.student?.name} <span className="text-[11.5px] font-normal text-slate-400">{s.student?.user_id} · {s.student?.phone}</span></p>
                     <p className="text-[12.5px] text-slate-600">{s.plan_name} · {s.discount_amount ? <>{rupees(s.plan_price - s.discount_amount)} <span className="text-emerald-700">({s.discount_pct}% referral discount)</span></> : rupees(s.plan_price)} · {durationLabel(s.duration_days)} · requested {fmtDate(s.created_at)}</p>
+                    {s.student_ref
+                      ? <p className="mt-1 text-[12px] font-semibold text-emerald-700">Paid {rupees(s.student_amount)} · UPI ref {s.student_ref} · to be verified</p>
+                      : <p className="mt-1 text-[12px] text-slate-400">No payment reported yet</p>}
                     {s.student_note && <p className="mt-1 text-[12px] text-slate-500">“{s.student_note}”</p>}
                   </div>
                   <button type="button" onClick={() => setActivating(s)} className="inline-flex items-center gap-1 rounded-md bg-success px-3 py-1.5 text-[12px] font-semibold text-white hover:bg-[#146c43]"><CheckCircle2Icon className="h-3.5 w-3.5" aria-hidden="true" /> Activate</button>
@@ -638,7 +686,7 @@ export default function AdminPlans() {
       }
 
       {tab === 'referrals' && <ReferralsPanel />}
-      {tab === 'settings' && <><PaymentSettings /><div className="mt-4"><ReferralSettings /></div></>}
+      {tab === 'settings' && <>{['Admin', 'SuperAdmin'].includes(localStorage.getItem('role')) && <PaymentQr />}<PaymentSettings /><div className="mt-4"><ReferralSettings /></div></>}
 
       {editing !== undefined && <PlanEditor plan={editing} onClose={() => setEditing(undefined)} onSaved={load} />}
       {activating && <PaymentForm title="Activate Plan" sub={activating} plans={plans || []} onClose={() => setActivating(null)} onDone={done} />}

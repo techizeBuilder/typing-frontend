@@ -3,7 +3,7 @@
 const SMALL = 900 * 1024;
 
 export async function shrinkImage(file) {
-  if (!/\.(jpe?g|png|webp)$/i.test(file.name)) throw new Error('Banner must be a JPG, PNG or WEBP image.');
+  if (!/\.(jpe?g|png|webp)$/i.test(file.name)) throw new Error('The picture must be a JPG, PNG or WEBP image.');
   if (file.size <= SMALL) return file;
   const image = await createImageBitmap(file).catch(() => { throw new Error('This picture could not be read.'); });
   const scale = Math.min(1, 1920 / image.width);
