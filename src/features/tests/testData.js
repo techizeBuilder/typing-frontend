@@ -37,6 +37,7 @@ export const blankChapter = () => ({
   test_type: PRELOAD,
   exam_ids: [],
   content_text: '',
+  content_html: null, // formatted passage (Formatting Tests), from a .docx upload
   word_count: '', // auto-calculated from content_text; admin may override
   steno_speed: 100, // default Steno dictation speed (WPM); only sent for Steno chapters
   audio_source: 'file', // Steno: 'file' = uploaded audio, 'ai' = AI text-to-speech
@@ -113,6 +114,8 @@ export async function saveChapter(formData, currentChapter, audioFile, onStep) {
     delete cleanData.audio_source;
     delete cleanData.tts_voice;
   }
+  // Formatting only applies to typing tests, and only while it still matches the text.
+  if (isStenoGroup(cleanData.font_group) || !cleanData.content_html) cleanData.content_html = null;
   const useAi = isStenoGroup(cleanData.font_group) && cleanData.audio_source === 'ai';
 
   let savedId = currentChapter?.id;

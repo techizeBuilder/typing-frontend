@@ -1947,7 +1947,7 @@ const ResultScreen = () => {
                 {[
                   showCorrectWords && { label: 'Correct Words', value: actualCorrectWordCount, icon: CheckCircle2Icon, color: '#198754' },
                   showFullMistakes && { label: 'Full Mistakes', value: score.fullErrors, icon: XCircleIcon, color: '#DC3545' },
-                  showHalfMistakes && { label: 'Half Mistakes', value: score.halfErrors, icon: MinusCircleIcon, color: '#F59E0B', sub: `counted as ${halfMistakeMultiplier} each` },
+                  showHalfMistakes && { label: 'Half Mistakes', value: score.halfErrors, icon: MinusCircleIcon, color: '#F59E0B', sub: `counted as ${halfMistakeMultiplier} each${pattern?.formatting?.mistakes ? ` · ${pattern.formatting.mistakes} formatting (${Object.entries(pattern.formatting.by || {}).map(([k, v]) => `${k} ${v}`).join(', ')})` : ''}` },
                   ...(isStenoResult ? [] : [
                     { label: 'Spelling / Wrong Words', value: _sp, icon: AlertTriangleIcon, color: '#EC4899' },
                     { label: 'Omitted Words', value: _om, icon: MinusCircleIcon, color: '#F59E0B' },

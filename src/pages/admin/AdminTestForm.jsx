@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import mammoth from 'mammoth';
+import { docxToHtml, htmlToText, sanitizeHtml, wordFormats } from '../../utils/formatText';
 import {
   BarChart3Icon, CheckCircle2Icon, SparklesIcon, ClipboardListIcon, EyeIcon, FileTextIcon, HeadphonesIcon, KeyboardIcon, LayersIcon, MicIcon, SaveIcon, UploadIcon,
 } from 'lucide-react';
@@ -18,6 +18,18 @@ import {
 const inputCls = 'w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-[12.5px] text-navy-800 outline-none transition-colors duration-150 focus:border-primary';
 const labelCls = 'mb-1.5 block text-[12px] font-semibold text-navy-800';
 const GROUP_ICON = { 'English Typing': KeyboardIcon, 'Hindi Mangal': KeyboardIcon, 'Hindi Kruti Dev': KeyboardIcon, 'Hindi Remington (GAIL)': KeyboardIcon, 'Steno English': MicIcon, 'Steno Hindi': MicIcon };
+
+// "bold, italic, underline…" — what the uploaded passage actually uses.
+function formattedKinds(html) {
+  const used = new Set();
+  wordFormats(html).forEach(({ fmt }) => {
+    if (fmt.bold) used.add('bold'); if (fmt.italic) used.add('italic'); if (fmt.underline) used.add('underline');
+    if (fmt.strike) used.add('strikethrough'); if (fmt.sup || fmt.sub) used.add('super/subscript');
+    if (fmt.color) used.add('text colour'); if (fmt.highlight) used.add('highlight');
+    if (fmt.align && fmt.align !== 'left') used.add('alignment');
+  });
+  return used.size ? [...used].join(', ') : 'plain text (no bold, italic or colour found)';
+}
 
 function Section({ n, title, children, className = '' }) {
   return (
@@ -138,15 +150,17 @@ export default function AdminTestForm() {
       const reader = new FileReader();
       reader.onload = (event) => {
         const text = event.target.result;
-        setFormData((prev) => ({ ...prev, content_text: text, word_count: countWords(text) }));
+        setFormData((prev) => ({ ...prev, content_text: text, content_html: null, word_count: countWords(text) }));
       };
       reader.readAsText(file);
     } else if (file.name.endsWith('.docx')) {
       const reader = new FileReader();
       reader.onload = async (event) => {
         try {
-          const result = await mammoth.extractRawText({ arrayBuffer: event.target.result });
-          setFormData((prev) => ({ ...prev, content_text: result.value, word_count: countWords(result.value) }));
+          // Keeps bold / italic / underline / colour / alignment for Formatting Tests.
+          const html = sanitizeHtml(await docxToHtml(event.target.result));
+          const text = htmlToText(html);
+          setFormData((prev) => ({ ...prev, content_text: text, content_html: html, word_count: countWords(text) }));
         } catch (err) {
           console.error('Error reading Word document', err);
           alert('Could not extract text from Word document.');
@@ -351,10 +365,16 @@ export default function AdminTestForm() {
                 <input type="file" accept=".txt,.docx" onChange={handleTextFileUpload} className="sr-only" />
               </label>
             </div>
+            {formData.content_html &&
+              <div className="mb-2 flex flex-wrap items-center gap-2 rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-[12px] text-emerald-800">
+                <b>Formatting kept</b> from the Word file — {formattedKinds(formData.content_html)}.
+                <span className="text-emerald-700">Students see it in Formatting Tests. Editing the text below removes the formatting; upload the .docx again to restore it.</span>
+                <button type="button" onClick={() => setFormData((f) => ({ ...f, content_html: null }))} className="ml-auto font-semibold underline">Remove formatting</button>
+              </div>}
             <textarea
               rows={10}
               value={formData.content_text}
-              onChange={(e) => setFormData({ ...formData, content_text: e.target.value, word_count: countWords(e.target.value) })}
+              onChange={(e) => setFormData({ ...formData, content_text: e.target.value, content_html: null, word_count: countWords(e.target.value) })}
               placeholder={isSteno ? 'Paste the dictation transcript here (hidden from student, used for scoring only)' : 'Paste content here or upload a .txt/.docx file...'}
               spellCheck={false}
               lang={formData.font_group === 'Hindi Mangal' ? 'hi' : 'en'}
@@ -390,7 +410,9 @@ export default function AdminTestForm() {
               <div role="dialog" aria-modal="true" aria-label="Display Preview" className="fixed inset-0 z-50 grid place-items-center bg-navy-900/60 p-4" onClick={() => setPreview(false)}>
                 <div className="flex max-h-[85vh] w-full max-w-[860px] flex-col rounded-xl bg-white shadow-panel" onClick={(e) => e.stopPropagation()}>
                   <div className="flex items-center border-b border-slate-200 px-4 py-3"><h4 className="text-[14px] font-bold text-navy-800">Display Preview</h4><button type="button" onClick={() => setPreview(false)} className="ml-auto rounded-md border border-slate-300 px-3 py-1 text-[12px]">Close</button></div>
-                  <p className="overflow-y-auto whitespace-pre-wrap p-4 leading-relaxed text-navy-800" style={{ fontFamily: contentFontFamily, fontSize: useHindiFont ? '20px' : '16px' }}>{formData.content_text}</p>
+                  {formData.content_html
+                    ? <div className="overflow-y-auto p-4 leading-relaxed text-navy-800" style={{ fontFamily: contentFontFamily, fontSize: useHindiFont ? '20px' : '16px' }} dangerouslySetInnerHTML={{ __html: sanitizeHtml(formData.content_html) }} />
+                    : <p className="overflow-y-auto whitespace-pre-wrap p-4 leading-relaxed text-navy-800" style={{ fontFamily: contentFontFamily, fontSize: useHindiFont ? '20px' : '16px' }}>{formData.content_text}</p>}
                 </div>
               </div>}
           </Section>

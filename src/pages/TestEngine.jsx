@@ -1,5 +1,7 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import LiveInstituteScreen from '../features/screenLayout/LiveInstituteScreen';
+import FormatTestScreen from '../features/formatTest/FormatTestScreen';
+import { ATTR_LABEL, compareFormatting, wordFormats } from '../utils/formatText';
 import SelfTestScreen from '../features/selfAssessment/SelfTestScreen';
 import { mistakeWeights, penaltyLabel, scoreResult, speedCountOf, speedUnitOf, strokesPerWordOf } from '../utils/scoring';
 import { typingMistakeCounts } from '../utils/resultMetrics';
@@ -69,6 +71,11 @@ const TestEngine = () => {
   const [timeElapsed, setTimeElapsed] = useState(0);
   const [chapter, setChapter] = useState(passedChapter || (isSelfAssessment ? { name: 'Self Assessment', content_text: '', time_minutes: 15 } : null));
   const [loading, setLoading] = useState(!passedChapter && !isSelfAssessment);
+
+  // Formatting Test: the exam asks for formatting AND the test was uploaded with it
+  // (a .docx). Other tests keep the normal word-by-word screens.
+  const formatEditorRef = useRef(null);
+  const formatMode = !isSelfAssessment && exam?.test_format !== 'normal' && !!chapter?.content_html && !/steno/i.test(chapter?.font_group || '');
 
   const [userInput, setUserInput] = useState('');
   const [words, setWords] = useState([]);
@@ -910,6 +917,21 @@ const TestEngine = () => {
     let   alignedTypedWords = lineDetect.typedAtRef;
 
     finalStatuses = lineDetect.statuses;
+
+    // ── Formatting Test: a correctly typed word whose formatting differs from the
+    // source (bold / italic / underline / colour / alignment…) is a half mistake.
+    let formatResult = null;
+    if (formatMode && formatEditorRef.current) {
+      const src = wordFormats(chapter.content_html);
+      const refFmts = words.map((w, i) => { const f = src.length ? src[i % src.length] : null; return f && f.word === w ? f : { word: w, fmt: null }; });
+      const cmp = compareFormatting(refFmts, wordFormats(formatEditorRef.current.innerHTML));
+      finalStatuses = finalStatuses.map((st, i) => (cmp.refMistakes.has(i) && st === 'correct' ? 'half-error' : st));
+      formatResult = {
+        mistakes: [...cmp.refMistakes.keys()].filter((i) => lineDetect.statuses[i] === 'correct').length,
+        by: Object.fromEntries(Object.entries(cmp.byAttr).map(([k, v]) => [ATTR_LABEL[k] || k, v])),
+        typed_html: formatEditorRef.current.innerHTML.slice(0, 200000),
+      };
+    }
     // Ref positions a repeat duplicated. A word that was skipped at its original
     // position (pending) AND re-supplied by a repeat must count as ONE full error,
     // not two — so the omission pass below skips any pending position covered here
@@ -966,7 +988,7 @@ const TestEngine = () => {
     // 'Words' = count actual space-delimited words typed. 'Strokes' (default) = keystrokes/5.
     const punctuationMistakes = finalStatuses.filter((st, i) => st === 'half-error'
       && String(alignedTypedWords?.[i] || '').toLowerCase() !== String(resultReferenceWords[i] || '').toLowerCase()).length;
-    const savedPattern = { ...patternSnapshot(pattern), punctuation_mistakes: punctuationMistakes, backspace_count: backspaceCountRef.current };
+    const savedPattern = { ...patternSnapshot(pattern), punctuation_mistakes: punctuationMistakes, backspace_count: backspaceCountRef.current, ...(formatResult ? { formatting: formatResult } : {}) };
     const { kinds } = typingMistakeCounts({
       referenceWords: resultReferenceWords, wordStatuses: finalStatuses, userInput: finalInput,
       pattern: { ...savedPattern, repeated_ranges: repeatedRanges, extra_typed_words: extraTypedWords },
@@ -1164,6 +1186,31 @@ const TestEngine = () => {
       {showContent ? 'Hide Content' : 'Show Content'}
     </button>
   );
+
+  // ─── Formatting Test ─────────────────────────────────────────────────────────
+  if (formatMode) {
+    const hindiFont = hindiFontFamily !== 'inherit' ? hindiFontFamily : undefined;
+    return (
+      <FormatTestScreen
+        title={chapter?.name || (chapter?.chapter_no ? `Test ${chapter.chapter_no}` : exam?.name || 'Test')}
+        timeLeft={timeLeft}
+        started={isStarted}
+        totalWords={baseWordCountRef.current || words.length}
+        passageHtml={chapter.content_html}
+        passageFontSize={Math.min(settings.testFontSize, 20)}
+        fontFamily={hindiFont}
+        editorRef={formatEditorRef}
+        onChange={({ text, chars }) => {
+          if (!isStarted && text.trim()) setIsStarted(true);
+          // A trailing space marks the last word as finished, like pressing space on the other screens.
+          setUserInput(text.trim() ? `${text.replace(/\s+$/, '')} ` : '');
+          setTotalStrokes(chars);
+        }}
+        onSubmit={() => handleFinish()}
+        onExit={() => { if (!isStarted || window.confirm('Leave this test? Your typing so far will not be saved.')) navigate('/dashboard'); }}
+      />
+    );
+  }
 
   // ─── Self Assessment Step 3 ──────────────────────────────────────────────────
   // Display only: same input handlers, timer and submit as the other screens.
