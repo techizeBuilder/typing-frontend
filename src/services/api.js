@@ -112,10 +112,13 @@ api.interceptors.response.use(
 
     if (error.response && error.response.status === 401) {
       const msg = error.response.data?.message || '';
-      if (msg === 'Unauthorized' || msg.includes('inactive') || msg.includes('User not found') || msg.includes('another device')) {
-        if (window.location.pathname !== '/login') {
+      // A refused login is shown on the login form itself; only an ended session
+      // (expired, deactivated, or taken over by another device) goes back to login.
+      const isLoginCall = (error.config?.url || '').includes('/auth/login');
+      if (!isLoginCall && (msg === 'Unauthorized' || msg.includes('inactive') || msg.includes('User not found') || msg.includes('another device'))) {
+        if (!window.location.hash.startsWith('#/login')) {
           clearSessionStorage();
-          window.location.href = '/login';
+          window.location.hash = '#/login'; // HashRouter: also works in the desktop app (file://)
         }
       }
     }

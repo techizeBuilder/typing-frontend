@@ -89,7 +89,7 @@ const ProtectedRoute = () => {
         <h2>Access Denied</h2>
         <p>Please login to access this page</p>
         <button 
-          onClick={() => window.location.href = '/login'}
+          onClick={() => { window.location.hash = '#/login'; }}
           style={{
             padding: '10px 20px',
             backgroundColor: '#007bff',
