@@ -52,7 +52,7 @@ function DevicePanel({ student, wasSingle, onReset, resetting, message }) {
             <RotateCcwIcon className="h-3.5 w-3.5" aria-hidden="true" /> {resetting ? 'Resetting…' : 'Reset Device'}
           </button>
         </div> :
-        <span>No device registered yet — the device the student logs in on is registered until they log out. Other devices are refused meanwhile; reset it here if they cannot log out.</span>}
+        <span>No device registered yet — the device the student logs in on is registered until they log out or leave it unused for 30 minutes. Other devices are refused meanwhile; reset it here if needed.</span>}
       {message && <p role="status" className="mt-1.5 font-semibold text-emerald-700">{message}</p>}
     </div>
   );

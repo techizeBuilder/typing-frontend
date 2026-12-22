@@ -112,7 +112,7 @@ api.interceptors.response.use(
 
     if (error.response && error.response.status === 401) {
       const msg = error.response.data?.message || '';
-      if (msg === 'Unauthorized' || msg.includes('inactive') || msg.includes('User not found')) {
+      if (msg === 'Unauthorized' || msg.includes('inactive') || msg.includes('User not found') || msg.includes('another device')) {
         if (window.location.pathname !== '/login') {
           clearSessionStorage();
           window.location.href = '/login';
