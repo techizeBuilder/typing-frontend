@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import { chapterService, resultPatternService, resultService, userService, getCurrentUserUuid } from '../services/api';
 import { API_BASE_URL } from '../config';
+import { enterExamFullscreen } from '../utils/examFullscreen';
 import { PRELOAD, isVisibleToStudents, sortByChapterNo } from '../features/exams/examData';
 import { ExamInstructionsScreen, ExamLoginCover } from '../features/selfAssessment/ExamFlow';
 import { hasBundledPassages, randomPassage } from '../features/selfAssessment/randomPassages';
@@ -325,6 +326,7 @@ function SetupPage({ mode, cfg }) {
   };
 
   const beginTest = () => {
+    enterExamFullscreen();
     if (isSteno) {
       if (lastAudioUrl) URL.revokeObjectURL(lastAudioUrl);
       lastAudioUrl = URL.createObjectURL(audioFile);

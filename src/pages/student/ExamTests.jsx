@@ -33,6 +33,7 @@ import {
 import { useExamList, useChapterSession } from '../../features/exams/useExamData';
 import { ExamLogo, ModeChips, OfflineBanner, SaveOfflineButton, EmptyState, LoadingState } from '../../features/exams/ExamUI';
 import { examForMode } from '../../utils/examPattern';
+import { enterExamFullscreen } from '../../utils/examFullscreen';
 import { penaltyLabel, speedUnitOf } from '../../utils/scoring';
 import { DifficultyTabs, DifficultyBadge, ExamInstructions, RulesPdfCard } from '../../features/exams/ExamFilters';
 import { useFontGroupSettings } from '../../features/fontGroups/fontGroups';
@@ -107,8 +108,10 @@ export default function ExamTests() {
   const { isActive } = useFontGroupSettings();
   const examModes = exam ? TYPING_MODES.filter((m) => examMatchesMode(exam, m.value) && (isActive(m.value) || m.value === mode)) : [];
 
-  const startTest = (chapter) =>
+  const startTest = (chapter) => {
+    enterExamFullscreen();
     navigate(isStenoMode(mode) ? '/steno-test' : '/test', { state: startTestState(exam, chapter, mode, PRELOAD) });
+  };
 
   const viewResult = (chapter) => {
     const r = resultsByChapter[chapter.id];

@@ -19,6 +19,7 @@ import {
 import api from '../../services/api';
 import { Breadcrumbs } from '../../ui/PageHeading';
 import { STENO_MODES, PRELOAD, chapterAudioUrl, isAiAudio, modeLabel, sortByChapterNo, startTestState } from '../../features/exams/examData';
+import { enterExamFullscreen } from '../../utils/examFullscreen';
 import { useExamList, useChapterSession } from '../../features/exams/useExamData';
 import { EmptyState, LoadingState } from '../../features/exams/ExamUI';
 import { DifficultyBadge, ExamInstructions } from '../../features/exams/ExamFilters';
@@ -238,6 +239,7 @@ export default function StenoPractice() {
   const selectInterface = (id) => {
     if (id === CLASSIC_INTERFACE.id) {
       pause();
+      enterExamFullscreen();
       navigate('/steno-test', { state: startTestState(exam, chapter, mode, PRELOAD) });
       return;
     }

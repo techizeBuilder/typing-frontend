@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react';
+import { useLocation } from 'react-router-dom';
+import { isTestPath, leaveExamFullscreen } from '../utils/examFullscreen';
 import './FullscreenToggle.css';
 
 // Floating button (rendered on every route) to enter/exit full-screen mode.
@@ -7,6 +9,12 @@ import './FullscreenToggle.css';
 // it falls back to the standard Fullscreen API.
 const FullscreenToggle = () => {
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const { pathname } = useLocation();
+
+  // The full screen that Start turned on ends when the student leaves the test.
+  useEffect(() => {
+    if (!isTestPath(pathname)) leaveExamFullscreen();
+  }, [pathname]);
 
   useEffect(() => {
     if (window.electronAPI?.onFullScreenChange) {
