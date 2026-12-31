@@ -13,14 +13,10 @@ import {
 } from 'lucide-react';
 import { ExamInstructions } from '../../features/exams/ExamFilters';
 import { Breadcrumbs } from '../../ui/PageHeading';
-import { LIVE, isStenoMode, modeLabel, sortByChapterNo, startTestState, resultViewState } from '../../features/exams/examData';
+import { LIVE, LIVE_TEST_PAST_DAYS, MAX_LIVE_ATTEMPTS, liveAttemptsLeft, isStenoMode, modeLabel, sortByChapterNo, startTestState, resultViewState } from '../../features/exams/examData';
+import { enterExamFullscreen } from '../../utils/examFullscreen';
 import { useExamList, useChapterSession } from '../../features/exams/useExamData';
 import { ExamLogo, OfflineBanner, EmptyState, LoadingState } from '../../features/exams/ExamUI';
-
-const MAX_REATTEMPTS = 3;
-
-// Live tests stay accessible for this many days after their scheduled date.
-const LIVE_TEST_PAST_DAYS = 3;
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 const startOfDay = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
@@ -67,8 +63,14 @@ export default function LiveTestSlots() {
   // Determine how many tests are unlocked for the user. Default is 1 if not set by admin.
   const unlockedCount = userProfile?.live_tests_limit ?? 1;
 
-  const startTest = (chapter) =>
+  // Counted per test over all exams: the same test opened from another exam shares its attempts.
+  const attemptsLeft = (chapter) => liveAttemptsLeft(attemptsByChapter[chapter.id]);
+
+  const startTest = (chapter) => {
+    if (attemptsLeft(chapter) === 0) return;
+    enterExamFullscreen();
     navigate(steno ? '/steno-test' : '/test', { state: startTestState(exam, chapter, mode, LIVE) });
+  };
 
   const viewResult = (chapter) => {
     const r = resultsByChapter[chapter.id];
@@ -81,16 +83,13 @@ export default function LiveTestSlots() {
       return;
     }
     // Find a chapter the user has already attempted but hasn't hit the limit on
-    const eligible = filteredChapters.find((c) => {
-      const used = attemptsByChapter[c.id] || 0;
-      return used > 0 && used < MAX_REATTEMPTS;
-    });
+    const eligible = filteredChapters.find((c) => attemptsByChapter[c.id] > 0 && attemptsLeft(c) > 0);
     if (eligible) {
       startTest(eligible);
       return;
     }
     // Otherwise just (re)start the first available
-    const firstUnlocked = filteredChapters.find((_, idx) => idx < unlockedCount);
+    const firstUnlocked = filteredChapters.find((c, idx) => idx < unlockedCount && attemptsLeft(c) > 0);
     if (firstUnlocked) {
       startTest(firstUnlocked);
     } else {
@@ -98,10 +97,9 @@ export default function LiveTestSlots() {
     }
   };
 
-  // Compute attempts used across visible chapters
-  const attemptsUsed = filteredChapters.reduce((sum, c) => sum + (attemptsByChapter[c.id] || 0), 0);
-  const maxAttemptsTotal = Math.max(1, filteredChapters.length) * MAX_REATTEMPTS;
-  const remaining = Math.max(0, maxAttemptsTotal - attemptsUsed);
+  // Attempts left across the visible tests
+  const maxAttemptsTotal = Math.max(1, filteredChapters.length) * MAX_LIVE_ATTEMPTS;
+  const remaining = filteredChapters.reduce((sum, c) => sum + attemptsLeft(c), 0);
   const canReattempt = remaining > 0 && filteredChapters.length > 0;
 
   if (!examsLoading && !exam) {
@@ -227,7 +225,11 @@ export default function LiveTestSlots() {
                             </button> : '-'}
                         </td>
                         <td className="px-4 py-3 text-right">
-                          {index < unlockedCount ?
+                          {attemptsLeft(chapter) === 0 ?
+                            <span title={`You have taken this test ${MAX_LIVE_ATTEMPTS} times`} className="inline-flex cursor-not-allowed items-center gap-1 rounded bg-slate-200 px-3 py-1 text-[11.5px] font-medium text-slate-500">
+                              Limit Reached <LockIcon className="h-3 w-3" aria-hidden="true" />
+                            </span> :
+                          index < unlockedCount ?
                             <button
                               type="button"
                               onClick={() => startTest(chapter)}
@@ -279,7 +281,7 @@ export default function LiveTestSlots() {
         </span>
         <div className="min-w-0 flex-1">
           <h3 className="font-display text-[14.5px] font-bold text-amber-900">Re-attempt Option</h3>
-          <p className="text-[12.5px] text-amber-900/80">You Can Re-Attempt A Test Upto {MAX_REATTEMPTS} Times</p>
+          <p className="text-[12.5px] text-amber-900/80">You Can Re-Attempt A Test Upto {MAX_LIVE_ATTEMPTS} Times In Total, From Any Exam</p>
         </div>
         <span className="rounded-md bg-white px-3 py-1.5 text-[12.5px] font-semibold text-amber-800">
           Attempts Left: {remaining}/{maxAttemptsTotal}

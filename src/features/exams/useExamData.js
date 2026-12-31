@@ -73,22 +73,30 @@ export function useExamList() {
   return { exams, loading };
 }
 
+const NOT_LOADED = { chapters: [], status: 'loading' };
+
 // Chapter metadata (no passage text) for every exam in a mode + test type, used
 // for test counts on exam cards. Empty while offline.
 export function useChapterSummary(mode, testType) {
+  return useChapterSummaryStatus(mode, testType).chapters;
+}
+
+// Same, with `status`: 'loading' | 'ready' | 'error', for pages that must tell
+// "no tests" apart from "not loaded".
+export function useChapterSummaryStatus(mode, testType) {
   const key = `${mode}|${testType}`;
   // Results are tagged with the query they belong to, so a mode switch shows
   // nothing stale while the new list loads.
-  const [loaded, setLoaded] = useState({ key: null, chapters: [] });
+  const [loaded, setLoaded] = useState({ key: null, chapters: [], status: 'loading' });
   useEffect(() => {
     let cancelled = false;
     if (!mode || !navigator.onLine) return undefined;
     chapterService.getChapters(mode, testType, undefined, true)
-      .then((data) => { if (!cancelled) setLoaded({ key, chapters: Array.isArray(data) ? data.filter(isVisibleToStudents) : [] }); })
-      .catch(() => {});
+      .then((data) => { if (!cancelled) setLoaded({ key, chapters: Array.isArray(data) ? data.filter(isVisibleToStudents) : [], status: 'ready' }); })
+      .catch(() => { if (!cancelled) setLoaded({ key, chapters: [], status: 'error' }); });
     return () => { cancelled = true; };
   }, [key, mode, testType]);
-  return loaded.key === key ? loaded.chapters : [];
+  return loaded.key === key ? loaded : NOT_LOADED;
 }
 
 // Per-exam "save for offline" status for exam cards (legacy dashboard ↓ button).

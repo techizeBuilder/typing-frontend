@@ -2,9 +2,9 @@ import { useMemo } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { RadioIcon, ArrowRightIcon, ClockIcon, UsersIcon } from 'lucide-react';
 import { Breadcrumbs } from '../../ui/PageHeading';
-import { TYPING_MODES, STENO_MODES, LIVE, examMatchesMode, chapterInExam } from '../../features/exams/examData';
+import { TYPING_MODES, STENO_MODES, LIVE, LIVE_TEST_PAST_DAYS, examMatchesMode, chapterInExam, isLiveTestOpen, liveDaysAgo } from '../../features/exams/examData';
 import { useFontGroupSettings } from '../../features/fontGroups/fontGroups';
-import { useExamList, useChapterSummary, useOnlineStatus } from '../../features/exams/useExamData';
+import { useExamList, useChapterSummaryStatus, useOnlineStatus } from '../../features/exams/useExamData';
 import { ExamLogo, ModeChips, EmptyState, LoadingState, OfflineBanner } from '../../features/exams/ExamUI';
 
 const themes = [
@@ -16,14 +16,6 @@ const themes = [
 
 const STENO_MODE_LIST = [STENO_MODES.english, STENO_MODES.hindi];
 
-const isToday = (chapter) => {
-  // Undated tests are treated as "today's" tests (same rule as the slots table).
-  if (!chapter.test_date) return true;
-  const d = new Date(chapter.test_date);
-  const now = new Date();
-  return d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth() && d.getDate() === now.getDate();
-};
-
 export default function LiveTests({ kind }) {
   const { isActive } = useFontGroupSettings();
   const allModes = kind === 'steno' ? STENO_MODE_LIST : TYPING_MODES;
@@ -34,16 +26,21 @@ export default function LiveTests({ kind }) {
   const [params, setParams] = useSearchParams();
   const mode = modes.some((m) => m.value === params.get('mode')) ? params.get('mode') : modes[0].value;
   const { exams, loading } = useExamList();
-  const liveChapters = useChapterSummary(mode, LIVE);
+  const { chapters: liveChapters, status } = useChapterSummaryStatus(mode, LIVE);
   const isOffline = useOnlineStatus();
 
   const cards = useMemo(
     () => exams
       .filter((e) => examMatchesMode(e, mode))
-      .map((exam) => ({ exam, today: liveChapters.filter((c) => chapterInExam(c, exam.id) && isToday(c)).length }))
+      .map((exam) => {
+        const open = liveChapters.filter((c) => chapterInExam(c, exam.id) && isLiveTestOpen(c));
+        return { exam, open: open.length, today: open.filter((c) => liveDaysAgo(c) === 0).length };
+      })
+      // Only exams with a live test the student can open now (offline: unknown, so all).
+      .filter(({ open }) => isOffline || open > 0)
       // Exams with live tests today first
       .sort((a, b) => b.today - a.today),
-    [exams, mode, liveChapters],
+    [exams, mode, liveChapters, isOffline],
   );
 
   return (
@@ -67,8 +64,9 @@ export default function LiveTests({ kind }) {
         </div>
       </section>
 
-      {loading ? <LoadingState>Loading live tests...</LoadingState> :
-        cards.length === 0 ? <EmptyState>No exams available for {mode}.</EmptyState> :
+      {loading || (!isOffline && status === 'loading') ? <LoadingState>Loading live tests...</LoadingState> :
+        !isOffline && status === 'error' ? <EmptyState>Live tests could not be loaded. Please refresh the page.</EmptyState> :
+        cards.length === 0 ? <EmptyState>No live tests for {mode} today or in the last {LIVE_TEST_PAST_DAYS} days.</EmptyState> :
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
             {cards.map(({ exam, today }, i) => {
               const theme = themes[i % themes.length];

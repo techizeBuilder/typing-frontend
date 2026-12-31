@@ -63,6 +63,7 @@ import NotFoundPage from './components/NotFoundPage';
 import ResultRoute from './components/ResultRoute';
 import SelfAssessmentSetup from './pages/SelfAssessmentSetup';
 import FullscreenToggle from './components/FullscreenToggle';
+import LiveAttemptGuard from './features/exams/LiveAttemptGuard';
 import { SitePage } from './features/siteInfo/SiteInfoUI';
 
 function App() {
@@ -122,8 +123,8 @@ function App() {
             </Route>
 
             {/* Full-screen pages: exam engines and the result sheet */}
-            <Route path="/test" element={<TestEngine />} />
-            <Route path="/steno-test" element={<StenoTestEngine />} />
+            <Route path="/test" element={<LiveAttemptGuard><TestEngine /></LiveAttemptGuard>} />
+            <Route path="/steno-test" element={<LiveAttemptGuard><StenoTestEngine /></LiveAttemptGuard>} />
             <Route path="/typing-games/:gameId" element={<TypingGamePlay />} />
             <Route path="/result" element={<ResultRoute />} />
           </Route>

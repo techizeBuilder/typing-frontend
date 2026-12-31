@@ -24,6 +24,25 @@ export const STENO_MODES = {
 export const PRELOAD = 'Pre-load Test';
 export const LIVE = 'Live Test';
 
+// Live tests stay accessible for this many days after their scheduled date.
+export const LIVE_TEST_PAST_DAYS = 3;
+
+// A student may take one live test this many times in total, whichever exam it is opened from.
+export const MAX_LIVE_ATTEMPTS = 3;
+export const liveAttemptsLeft = (used) => Math.max(0, MAX_LIVE_ATTEMPTS - (used || 0));
+
+// How many days ago a live test was scheduled: 0 = today, negative = future.
+// Undated tests are treated as "today's" tests.
+export const liveDaysAgo = (chapter, now = new Date()) => {
+  if (!chapter.test_date) return 0;
+  const startOfDay = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  return Math.round((startOfDay(now) - startOfDay(new Date(chapter.test_date))) / 86400000);
+};
+export const isLiveTestOpen = (chapter, now) => {
+  const days = liveDaysAgo(chapter, now);
+  return days >= 0 && days <= LIVE_TEST_PAST_DAYS;
+};
+
 // Exams/tests the admin marked Inactive are hidden from students (results are kept).
 export const isVisibleToStudents = (item) => item?.is_active !== false;
 
