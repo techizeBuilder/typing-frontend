@@ -99,7 +99,8 @@ const TestEngine = () => {
   const [s6ShowText, setS6ShowText] = useState(false);
   const [selfFontFamily, setSelfFontFamily] = useState('Arial');
   // Show/Hide Content — lets the student hide the source passage on any screen.
-  const [showContent, setShowContent] = useState(true);
+  // Screen 7 "On Paper" exams start with the passage hidden (Show Text brings it back).
+  const [showContent, setShowContent] = useState(!(screenType === 'Screen-7' && exam?.test_paper_screen === 'Paper'));
   const [profileImageUrl, setProfileImageUrl] = useState(null);
   // Brief "processing result" screen shown for 2s after submit before the result.
   const [isProcessing, setIsProcessing] = useState(false);
