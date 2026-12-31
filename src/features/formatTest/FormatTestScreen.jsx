@@ -80,7 +80,7 @@ export default function FormatTestScreen({
 
   return (
     <div className="flex min-h-screen flex-col bg-slate-100" style={{ color: NAVY }}>
-      <header className="flex items-center gap-4 px-4 py-2.5 text-white" style={{ background: NAVY }}>
+      <header className="nd flex items-center gap-4 px-4 py-2.5 text-white" style={{ background: NAVY }}>
         <span className="text-[13px] font-bold">{title}</span>
         <span className="mx-auto flex items-center gap-3 text-[13px]">
           <span className="flex items-center gap-1.5 font-bold" style={{ color: timeLeft < 60 ? '#fca5a5' : '#4ade80' }}><TimerIcon className="h-4 w-4" aria-hidden="true" />{fmt(timeLeft)}</span>
@@ -96,7 +96,7 @@ export default function FormatTestScreen({
         style={{ fontFamily: fontFamily || "'Times New Roman', serif", fontSize: passageFontSize }}
         aria-label="Source passage" dangerouslySetInnerHTML={{ __html: safePassage }} />
 
-      <div className="flex flex-wrap items-center gap-0.5 px-3 py-1.5 text-white" style={{ background: NAVY }} role="toolbar" aria-label="Formatting">
+      <div className="nd flex flex-wrap items-center gap-0.5 px-3 py-1.5 text-white" style={{ background: NAVY }} role="toolbar" aria-label="Formatting">
         <select aria-label="Font" defaultValue="Times New Roman" onChange={(e) => run('fontName', e.target.value)} className="h-7 rounded border border-white/30 bg-transparent px-1 text-[12px]">
           {FONTS.map((f) => <option key={f} value={f} className="text-black">{f}</option>)}
         </select>
@@ -149,7 +149,7 @@ export default function FormatTestScreen({
         style={{ fontFamily: fontFamily || "'Times New Roman', serif", fontSize: 18 }}
       />
 
-      <footer className="flex items-center gap-4 px-4 py-2 text-[11px] text-white" style={{ background: NAVY }}>
+      <footer className="nd flex items-center gap-4 py-2 pl-4 pr-20 text-[11px] text-white" style={{ background: NAVY }}>
         <span>Words: <b>{counts.words}</b></span>
         <span>Chars: <b>{counts.chars}</b></span>
         {!started && <span className="text-white/60">The timer starts when you begin typing.</span>}
