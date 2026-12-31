@@ -5,7 +5,7 @@
   "main": "main.js",
   "scripts": {
     "start": "electron .",
-    "copy-config": "node -e \"require('fs').copyFileSync('../API_CONFIG.js','./API_CONFIG.js')\"",
+    "copy-config": "node -e \"const fs=require('fs');if(fs.existsSync('../API_CONFIG.js'))fs.copyFileSync('../API_CONFIG.js','./API_CONFIG.js')\"",
     "build:frontend": "npm --prefix frontend run build",
     "pack:dir": "electron-builder --win dir --x64 --ia32",
     "pack:installers": "electron-builder --win nsis portable --x64 --prepackaged \"release/win-unpacked\" && electron-builder --win nsis portable --ia32 --prepackaged \"release/win-ia32-unpacked\"",
